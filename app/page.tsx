@@ -14,7 +14,7 @@ import Cursor from "@/components/v2/story/Cursor";
  * DIBALIK. — 6 section, satu cerita, SATU dunia 3D (copy: content/story.ts, dunia: components/v2/world).
  * Kamera terbang mengikuti scroll di sepanjang benang coral:
  * 01 HALO (benang kusut) → 02 DIBALIK (badai fragmen → blueprint) → 03 HASIL (kota blueprint)
- * → 04 ALAT (konstelasi proyek) → 05 ORANGNYA (kolam koi) → 06 NGOBROL (cakrawala, benang lurus)
+ * → 04 ALAT (konstelasi proyek) → 05 ORANGNYA (layar dibalik) → 06 NGOBROL (cakrawala, benang lurus)
  */
 export default function Page() {
     return (

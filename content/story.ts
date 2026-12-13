@@ -124,10 +124,6 @@ export const orang = {
         "Mahasiswa Teknik Informatika di Politeknik Negeri Malang. Sekarang magang di tim MIS sebuah perusahaan manufaktur, ikut membangun sistem pembelian dan persediaan. Skripsi saya memprediksi harga Bitcoin.",
         "Informatics Engineering student at Politeknik Negeri Malang. Currently interning with a manufacturer's MIS team, helping build the purchasing and inventory system. My thesis predicts the price of Bitcoin.",
     ),
-    hobby: t(
-        "Di luar layar: akuarium koi komet & goldfish di garasi, plus kolam koi. Ternyata kolam juga sistem — airnya dijaga tiap hari, bukan cuma waktu ikannya sakit.",
-        "Off screen: a comet-koi & goldfish tank in the garage, plus a koi pond. Turns out a pond is a system too — you look after the water every day, not only when the fish get sick.",
-    ),
     card: {
         alias: "SAMID",
         status: "MAGANG — MIS",
@@ -135,8 +131,7 @@ export const orang = {
         focus: "WEB & AIoT",
         base: "INDONESIA [UTC+7]",
     },
-    koi: t("Koi — klik untuk membalik arah", "Koi — click to turn it around"),
-    pondHint: t("klik kolamnya — koinya balik arah", "click the pond — the koi turn around"),
+    hint: t("klik di mana saja — layarnya dibalik", "click anywhere — flip the screen around"),
 };
 
 /* ───────── 06 / 06 — NGOBROL ───────── */

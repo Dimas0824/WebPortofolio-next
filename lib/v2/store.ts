@@ -37,7 +37,7 @@ export type WorldState = {
     cards: Rect[];
     /** alat yang sedang di-hover di section ALAT → konstelasi menyala */
     tool: string | null;
-    /** klik di kolam (NDC -1..1) → riak + koi balik arah */
+    /** klik di section ORANGNYA (NDC -1..1) → gelombang balik ubin layar dari titik itu */
     click: { x: number; y: number; t: number } | null;
     coarse: boolean;
     /** kecepatan scroll Lenis (px/frame, bertanda) → FOV kick, kemiringan kamera, debu menyala */

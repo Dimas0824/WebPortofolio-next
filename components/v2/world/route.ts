@@ -17,7 +17,7 @@ export const CENTER = {
     cara: v(0, -2, -40),
     city: v(7, -9.5, -80),
     stars: v(2.2, -4, -123),
-    pond: v(-6, -14, -163),
+    layar: v(-6, -7.3, -164),
     sun: v(0, -6.5, -250),
 };
 
@@ -26,7 +26,7 @@ export const STATIONS: { pos: THREE.Vector3; look: THREE.Vector3 }[] = [
     { pos: v(0, -2, -30), look: v(0, -2, -40) }, // 02 DIBALIK — tegak lurus bidang fragmen
     { pos: v(7, -0.6, -60), look: v(7, -10.5, -82) }, // 03 HASIL — menunduk ke kota blueprint dari tinggi
     { pos: v(0, -4, -111), look: v(0.8, -4, -123) }, // 04 ALAT — konstelasi
-    { pos: v(-6, -6.2, -151), look: v(-6, -14, -162) }, // 05 ORANGNYA — kolam koi
+    { pos: v(-6, -7, -150), look: v(-6, -7.3, -164) }, // 05 ORANGNYA — tegak lurus dinding layar
     { pos: v(0, -7.6, -200), look: v(0, -7, -240) }, // 06 NGOBROL — cakrawala
 ];
 export const LAST = STATIONS.length - 1;

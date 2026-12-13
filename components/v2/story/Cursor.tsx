@@ -1,30 +1,49 @@
 "use client";
 import { useEffect, useRef } from "react";
+import type { Cursor3D } from "./cursor3d";
+
+const SIZE = 168;
 
 /**
- * Custom pointer (hanya pointer: fine). Titik coral menempel di kursor, cincin mengejar dengan inersia.
- * - di atas a/button/[data-cursor]: cincin membesar; label dari data-cursor (mis. "buka", "balik")
- * - [data-cursor-world]: label hanya saat dunia 3D aktif (mis. "klik kolam")
+ * Custom pointer 3D (hanya pointer: fine). Titik coral kecil menempel tepat di kursor; di belakangnya seutas
+ * benang 3D (canvas WebGL kecil, three di-load dinamis) mengejar dengan inersia: kusut saat diam, terurai
+ * jadi cincin di atas elemen interaktif, dibalik saat klik. Gagal WebGL → cincin CSS biasa.
+ * - [data-cursor]: label di tengah cincin (mis. "buka", "balik")
+ * - [data-cursor-world]: label hanya saat dunia 3D aktif
  * - [data-magnet]: elemen tertarik ke kursor (maks ±10px)
  * - [data-tilt]: kartu miring 3D mengikuti kursor (properti CSS `rotate`, tidak bentrok dgn transform framer)
- * - klik: riak. Kursor native disembunyikan via html.has-cursor.
+ * Kursor native disembunyikan via html.has-cursor. Opt-out ?motion=reduce → kursor native.
  */
 export default function Cursor() {
     const dot = useRef<HTMLDivElement>(null);
-    const ring = useRef<HTMLDivElement>(null);
+    const wrap = useRef<HTMLDivElement>(null);
+    const canvas = useRef<HTMLCanvasElement>(null);
     const label = useRef<HTMLSpanElement>(null);
     useEffect(() => {
-        if (!window.matchMedia("(pointer: fine)").matches) return;
         const root = document.documentElement;
+        if (!window.matchMedia("(pointer: fine)").matches || root.hasAttribute("data-rm")) return;
         root.classList.add("has-cursor");
         const m = { x: innerWidth / 2, y: innerHeight / 2 };
-        const r = { x: m.x, y: m.y, s: 1 };
+        const r = { x: m.x, y: m.y, vx: 0, vy: 0 };
         let target: Element | null = null;
         let magnet: HTMLElement | null = null;
         let tilt: HTMLElement | null = null;
         let visible = false;
+        let hover = 0;
+        let click = 0;
         let raf = 0;
         let text = "";
+        let last = performance.now();
+        let c3d: Cursor3D | null = null;
+        let dead = false;
+
+        import("./cursor3d")
+            .then(({ createCursor3D }) => {
+                if (dead || !canvas.current) return;
+                c3d = createCursor3D(canvas.current, SIZE);
+                wrap.current?.classList.add(c3d ? "is-3d" : "is-flat");
+            })
+            .catch(() => wrap.current?.classList.add("is-flat"));
 
         const pick = (el: Element | null) => {
             const world = root.dataset.world === "on";
@@ -35,8 +54,9 @@ export default function Cursor() {
                 text = t;
                 if (label.current) label.current.textContent = t;
             }
-            ring.current?.classList.toggle("is-hover", !!inter || !!t);
-            ring.current?.classList.toggle("has-label", !!t);
+            hover = inter || t ? 1 : 0;
+            wrap.current?.classList.toggle("is-hover", !!hover);
+            wrap.current?.classList.toggle("has-label", !!t);
             const mg = el?.closest<HTMLElement>("[data-magnet]") ?? null;
             if (mg !== magnet) {
                 if (magnet) magnet.style.translate = "";
@@ -57,7 +77,7 @@ export default function Cursor() {
                 r.x = m.x;
                 r.y = m.y;
                 dot.current?.classList.add("is-on");
-                ring.current?.classList.add("is-on");
+                wrap.current?.classList.add("is-on");
             }
             if (e.target !== target) {
                 target = e.target as Element;
@@ -67,23 +87,32 @@ export default function Cursor() {
         const leave = () => {
             visible = false;
             dot.current?.classList.remove("is-on");
-            ring.current?.classList.remove("is-on");
+            wrap.current?.classList.remove("is-on");
         };
         const down = () => {
-            ring.current?.classList.remove("is-click");
-            void ring.current?.offsetWidth;
-            ring.current?.classList.add("is-click");
+            click = performance.now();
+            wrap.current?.classList.remove("is-click");
+            void wrap.current?.offsetWidth;
+            wrap.current?.classList.add("is-click");
         };
         // scroll mengubah elemen di bawah kursor tanpa pointermove
         const onScroll = () => {
             target = document.elementFromPoint(m.x, m.y);
             pick(target);
         };
-        const tick = () => {
-            r.x += (m.x - r.x) * 0.2;
-            r.y += (m.y - r.y) * 0.2;
+        const tick = (now: number) => {
+            const dt = Math.min(0.05, (now - last) / 1000);
+            last = now;
+            const k = 1 - Math.exp(-dt * 16);
+            const nx = r.x + (m.x - r.x) * k;
+            const ny = r.y + (m.y - r.y) * k;
+            r.vx += ((nx - r.x) / Math.max(dt, 1e-3) / 60 - r.vx) * 0.3;
+            r.vy += ((ny - r.y) / Math.max(dt, 1e-3) / 60 - r.vy) * 0.3;
+            r.x = nx;
+            r.y = ny;
             if (dot.current) dot.current.style.transform = `translate3d(${m.x}px, ${m.y}px, 0)`;
-            if (ring.current) ring.current.style.transform = `translate3d(${r.x}px, ${r.y}px, 0)`;
+            if (wrap.current) wrap.current.style.transform = `translate3d(${r.x}px, ${r.y}px, 0)`;
+            c3d?.frame(dt, { hover, vx: r.vx, vy: r.vy, click, visible });
             if (magnet) {
                 const b = magnet.getBoundingClientRect();
                 const dx = (m.x - (b.left + b.width / 2)) / (b.width / 2);
@@ -105,7 +134,9 @@ export default function Cursor() {
         window.addEventListener("scroll", onScroll, { passive: true });
         root.addEventListener("pointerleave", leave);
         return () => {
+            dead = true;
             cancelAnimationFrame(raf);
+            c3d?.dispose();
             window.removeEventListener("pointermove", move);
             window.removeEventListener("pointerdown", down);
             window.removeEventListener("scroll", onScroll);
@@ -117,7 +148,8 @@ export default function Cursor() {
     }, []);
     return (
         <div aria-hidden="true">
-            <div ref={ring} className="v2-cursor-ring">
+            <div ref={wrap} className="v2-cursor">
+                <canvas ref={canvas} className="v2-cursor-gl" style={{ width: SIZE, height: SIZE, left: -SIZE / 2, top: -SIZE / 2 }} />
                 <span ref={label} className="v2-cursor-label" />
             </div>
             <div ref={dot} className="v2-cursor-dot" />

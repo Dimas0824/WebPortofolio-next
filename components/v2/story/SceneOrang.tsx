@@ -2,7 +2,6 @@ import profile from "@/content/profile";
 import { orang } from "@/content/story";
 import SectionHead from "./SectionHead";
 import Reveal from "./Reveal";
-import Koi from "./Koi";
 
 /** baris spesifikasi kartu ID */
 function Spec({ k, v, accent = false }: { k: string; v: string; accent?: boolean }) {
@@ -14,15 +13,11 @@ function Spec({ k, v, accent = false }: { k: string; v: string; accent?: boolean
     );
 }
 
-/** 05 / 06 — ORANGNYA. Kartu ID ASCII (+ ALIAS & STATUS) di atas kolam koi 3D. Klik kolam → koi balik arah. */
+/** 05 / 06 — ORANGNYA. Kartu ID ASCII (+ ALIAS & STATUS) di depan dinding layar 3D. Klik → ubin layar dibalik (DIMAS ↔ SAMID). */
 export default function SceneOrang() {
     const c = orang.card;
     return (
-        <section id="about" data-chapter="4" data-cursor-world="klik kolam" className="relative overflow-hidden py-28 md:py-40">
-            {/* koi DOM hanya di mode tanpa 3D; di mode dunia koinya ada di kolam 3D */}
-            <div className="flow-only pointer-events-none absolute inset-x-0 top-10 h-[120px] [&>button]:pointer-events-auto">
-                <Koi label={orang.koi.id} />
-            </div>
+        <section id="about" data-chapter="4" data-cursor-world="balik" className="relative overflow-hidden py-28 md:py-40">
             <div className="relative mx-auto max-w-[1180px] px-4 md:px-6">
                 <SectionHead chapter={4} headline={orang.headline} className="mb-10" />
                 <div className="v2-glass grid gap-8 rounded-[24px] p-6 md:grid-cols-[40%_1fr] md:p-10">
@@ -100,11 +95,8 @@ export default function SceneOrang() {
                         <Reveal>
                             <p className="max-w-xl leading-relaxed text-v2-ink/90">{orang.body.id}</p>
                         </Reveal>
-                        <Reveal delay={0.08}>
-                            <p className="mt-4 max-w-xl leading-relaxed text-v2-muted">{orang.hobby.id}</p>
-                        </Reveal>
                         <p className="world-only mt-6 inline-flex items-center gap-2 font-v2-mono text-[10px] uppercase tracking-[.2em] text-v2-sun">
-                            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-v2-sun" aria-hidden /> {orang.pondHint.id}
+                            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-v2-sun" aria-hidden /> {orang.hint.id}
                         </p>
                         {profile.philosophy && (
                             <blockquote className="mt-8 font-v2-display text-2xl font-bold uppercase leading-tight text-v2-ink md:text-3xl">&ldquo;{profile.philosophy}&rdquo;</blockquote>

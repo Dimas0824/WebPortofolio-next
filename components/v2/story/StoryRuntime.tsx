@@ -8,7 +8,7 @@ import { setChapter, worldStore, type Rect } from "@/lib/v2/store";
  *  1. gsap + ScrollTrigger + lenis di-load dinamis (bukan first-load JS)
  *  2. mode dunia: "on" (canvas 3D + section tinggi/sticky) atau "flow" (reduced-motion / tanpa WebGL)
  *  3. scroll → worldStore.w (posisi kamera di rute) + p[i] (progress adegan selama section "ditahan")
- *  4. timeline section 02 (di-scrub), reveal heading per kata, chapter aktif, klik kolam → koi
+ *  4. timeline section 02 (di-scrub), reveal heading per kata, chapter aktif, klik → layar dibalik
  */
 export const STORY = {
     lenisLerp: 0.085,
@@ -222,15 +222,15 @@ export default function StoryRuntime() {
                 ctx.add(() => ScrollTrigger.create({ trigger: el, start: "top 55%", end: "bottom 55%", onToggle: (s) => s.isActive && setChapter(i) }));
             });
 
-            /* ───── klik kolam → koi (section 05) ───── */
+            /* ───── klik → ubin layar dibalik dari titik klik (section 05) ───── */
             const about = document.getElementById("about");
-            const onPond = (e: MouseEvent) => {
+            const onFlip = (e: MouseEvent) => {
                 if ((e.target as Element).closest("a,button,input,[role=button]")) return;
                 worldStore.set({ click: { x: (e.clientX / window.innerWidth) * 2 - 1, y: -(e.clientY / window.innerHeight) * 2 + 1, t: performance.now() } });
             };
             if (about && worldOn) {
-                about.addEventListener("click", onPond);
-                cleanups.push(() => about.removeEventListener("click", onPond));
+                about.addEventListener("click", onFlip);
+                cleanups.push(() => about.removeEventListener("click", onFlip));
             }
 
             const onRefresh = () => {

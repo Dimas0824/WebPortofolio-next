@@ -14,7 +14,7 @@ import Dust from "./Dust";
 import Fragments from "./Fragments";
 import City from "./City";
 import Constellation from "./Constellation";
-import Pond from "./Pond";
+import Layar from "./Layar";
 import Horizon from "./Horizon";
 
 export const WORLD = {
@@ -69,7 +69,7 @@ function Rig() {
             cam.updateProjectionMatrix();
         }
         cam.rotateZ(Math.max(-0.16, Math.min(0.16, speed.current * 0.11)) * free * Math.sin(cur.current * Math.PI));
-        // kabut menyesuaikan adegan: kota & kolam lebih dalam, cakrawala lebih jauh
+        // kabut menyesuaikan adegan: kota & layar lebih dalam, cakrawala lebih jauh
         fog.uFogFar.value = 42 + sm(1.4, 2, cur.current) * 10 - sm(3.6, 4, cur.current) * 6 + sm(4.2, 5, cur.current) * 40;
         tmp.bg.set("#14303b").lerp(new THREE.Color("#0f2a33"), sm(3.5, 4.2, cur.current) * (1 - sm(4.4, 5, cur.current)));
         fog.uFogColor.value.copy(tmp.bg);
@@ -96,7 +96,7 @@ export default function WorldCanvas() {
             <Fragments coarse={coarse} />
             <City coarse={coarse} />
             <Constellation />
-            <Pond coarse={coarse} />
+            <Layar coarse={coarse} />
             <Horizon />
         </Canvas>
     );
