@@ -1,6 +1,6 @@
 "use client";
-import { LazyMotion, m, useReducedMotion } from "framer-motion";
-import { loadFeatures } from "@/lib/v2/framer";
+import { LazyMotion, m } from "framer-motion";
+import { loadFeatures, useMotionOff } from "@/lib/v2/framer";
 import { useState } from "react";
 
 /**
@@ -26,7 +26,7 @@ export default function FlipCard({
     backLabel: string;
 }) {
     const [turned, setTurned] = useState(false);
-    const reduce = useReducedMotion();
+    const reduce = useMotionOff();
     const n = String(i + 1).padStart(2, "0");
     return (
         <div className="flipcard" data-card={i}>

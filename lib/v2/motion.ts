@@ -16,8 +16,12 @@ export function loadMotion(): Promise<Motion> {
     }));
 }
 
-export const prefersReduced = () =>
-    typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+/**
+ * Animasi SELALU menyala — setelan OS (prefers-reduced-motion, mis. Windows "Animation effects" mati)
+ * sengaja diabaikan atas permintaan pemilik situs. Opt-out eksplisit: ?motion=reduce (disimpan),
+ * kembali dengan ?motion=full. Penanda pra-paint: html[data-rm] (lihat JS_FLAG di app/layout.tsx).
+ */
+export const prefersReduced = () => typeof document !== "undefined" && document.documentElement.hasAttribute("data-rm");
 export const isCoarse = () => typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches;
 
 /* ── Lenis singleton (diisi SmoothScroll) ── */

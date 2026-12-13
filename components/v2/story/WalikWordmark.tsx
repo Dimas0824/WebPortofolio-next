@@ -1,6 +1,6 @@
 "use client";
-import { LazyMotion, m, useReducedMotion } from "framer-motion";
-import { loadFeatures } from "@/lib/v2/framer";
+import { LazyMotion, m } from "framer-motion";
+import { loadFeatures, useMotionOff } from "@/lib/v2/framer";
 import { useState } from "react";
 import { DIMAS_VB, Glyph, LAYOUT, ORDER, GLYPHS } from "../HeroWordmark";
 
@@ -11,7 +11,7 @@ import { DIMAS_VB, Glyph, LAYOUT, ORDER, GLYPHS } from "../HeroWordmark";
  */
 export default function WalikWordmark({ className = "" }: { className?: string }) {
     const [walik, setWalik] = useState(false);
-    const reduce = useReducedMotion();
+    const reduce = useMotionOff();
     const pos = LAYOUT[walik ? "SAMID" : "DIMAS"];
     return (
         <LazyMotion features={loadFeatures} strict>

@@ -13,7 +13,7 @@ export default function Reveal({ children, delay = 0, className = "", y = 18 }: 
     const inView = useInView(ref, { once: true, margin: "0px 0px -12% 0px" });
     useLayoutEffect(() => {
         const el = ref.current;
-        if (!el || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+        if (!el || document.documentElement.hasAttribute("data-rm")) return;
         if (el.getBoundingClientRect().top > window.innerHeight) setHidden(true);
     }, []);
     const show = !hidden || inView;

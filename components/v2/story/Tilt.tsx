@@ -18,7 +18,7 @@ export function TiltStage({ children, className = "" }: { children: ReactNode; c
     useEffect(() => {
         const el = ref.current;
         if (!el) return;
-        if (window.matchMedia("(prefers-reduced-motion: reduce), (pointer: coarse)").matches) return;
+        if (document.documentElement.hasAttribute("data-rm") || window.matchMedia("(pointer: coarse)").matches) return;
         let on = true;
         const io = new IntersectionObserver(([e]) => {
             on = e.isIntersecting;

@@ -75,8 +75,10 @@ export const viewport: Viewport = {
   colorScheme: "dark",
 };
 
-/** pra-paint: tandai JS aktif (fallback no-JS di CSS memakai html:not([data-js])) */
-const JS_FLAG = `document.documentElement.setAttribute("data-js","")`;
+/** pra-paint: tandai JS aktif (fallback no-JS: html:not([data-js])) + opt-out gerak ?motion=reduce → html[data-rm].
+ *  Setelan OS prefers-reduced-motion sengaja TIDAK dipakai: situs ini harus selalu beranimasi. */
+const JS_FLAG = `(function(){var d=document.documentElement,q=location.search,ls=null;d.setAttribute("data-js","");try{ls=localStorage}catch(e){}
+if(ls){if(/[?&]motion=reduce/.test(q))ls.setItem("v2-motion","reduce");if(/[?&]motion=(full|auto)/.test(q))ls.removeItem("v2-motion");if(ls.getItem("v2-motion")==="reduce")d.setAttribute("data-rm","")}})();`;
 
 export default function RootLayout({
   children,

@@ -16,7 +16,7 @@ export default function Koi({ label }: { label: string }) {
         const el = ref.current;
         const host = el?.parentElement;
         if (!el || !host) return;
-        if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        if (document.documentElement.hasAttribute("data-rm")) {
             el.style.transform = `translate3d(${host.clientWidth * 0.72}px, 0, 0)`;
             return;
         }

@@ -154,24 +154,24 @@
   animation: button-hover 0.3s ease-in-out;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  html {
+/* gerak dikurangi: hanya bila opt-out ?motion=reduce (setelan OS diabaikan) */
+  html[data-rm] {
     scroll-behavior: auto;
   }
 
-  *,
-  *::before,
-  *::after {
+  html[data-rm] *,
+  html[data-rm] *::before,
+  html[data-rm] *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
 
-  .animate-marquee {
+  html[data-rm] .animate-marquee {
     animation: none !important;
     transform: none !important;
   }
-}
+
 
 /* film-grain noise overlay - inline feTurbulence (replaces dead external grainy-gradients noise.svg) */
 .noise-overlay {
@@ -261,11 +261,11 @@
   display: none;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .v2-float {
+/* gerak dikurangi: hanya bila opt-out ?motion=reduce (setelan OS diabaikan) */
+  html[data-rm] .v2-float {
     animation: none;
   }
-}
+
 
 /* ─── v2 revisi (addendum 2026-09-12) ─── */
 .v2-silk {
@@ -366,21 +366,21 @@
 .v2-hcard:focus-within .v2-shine {
   animation: v2-shine 1.6s linear infinite;
 }
-@media (prefers-reduced-motion: reduce) {
-  .v2-hcard:hover,
-  .v2-hcard:focus-visible {
+/* gerak dikurangi: hanya bila opt-out ?motion=reduce (setelan OS diabaikan) */
+  html[data-rm] .v2-hcard:hover,
+  html[data-rm] .v2-hcard:focus-visible {
     transform: translateY(-24px) scale(var(--v2-zoom));
     transition-duration: 0s;
   }
-  .v2-shine {
+  html[data-rm] .v2-shine {
     animation: none;
     background-image: none;
   }
-  .v2-reveal {
+  html[data-rm] .v2-reveal {
     transition: opacity 0.01ms;
     transform: none;
   }
-}
+
 /* label nested dlm .v2-stackrow (bukan sibling radio) => peer-* tak nyala; aturan ini pengganti peer-checked/focus */
 #stk-0:checked ~ .v2-stackrow label[for="stk-0"],
 #stk-1:checked ~ .v2-stackrow label[for="stk-1"],
@@ -771,16 +771,16 @@ html[data-world="on"] .v2-root {
   text-shadow: 0 1px 8px rgba(10, 26, 32, 0.8);
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .v2-tangle path {
+/* gerak dikurangi: hanya bila opt-out ?motion=reduce (setelan OS diabaikan) */
+  html[data-rm] .v2-tangle path {
     animation: none;
     stroke-dashoffset: 0;
   }
-  .v2-scrollcue::after,
-  .v2-wave {
+  html[data-rm] .v2-scrollcue::after,
+  html[data-rm] .v2-wave {
     animation: none;
   }
-  .ch {
+  html[data-rm] .ch {
     transition: none;
   }
-}
+

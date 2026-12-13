@@ -7,7 +7,7 @@ import { useEffect } from "react";
  */
 export default function WalikEgg() {
     useEffect(() => {
-        if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+        if (document.documentElement.hasAttribute("data-rm")) return;
         let buf = "";
         let t = 0;
         const on = (e: KeyboardEvent) => {

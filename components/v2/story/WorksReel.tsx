@@ -1,6 +1,6 @@
 "use client";
-import { AnimatePresence, LazyMotion, m, useReducedMotion, type Variants } from "framer-motion";
-import { loadFeatures } from "@/lib/v2/framer";
+import { AnimatePresence, LazyMotion, m, type Variants } from "framer-motion";
+import { loadFeatures, useMotionOff } from "@/lib/v2/framer";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { StoryWork } from "@/lib/v2/data";
@@ -16,7 +16,7 @@ type Labels = { problem: string; did: string; repo: string; scrollHint: string }
  */
 export default function WorksReel({ groups, labels }: { groups: Group[]; labels: Labels }) {
     const [gi, setGi] = useState(0);
-    const reduce = useReducedMotion();
+    const reduce = useMotionOff();
     const ref = useRef<HTMLDivElement>(null);
     const g = groups[gi];
 
