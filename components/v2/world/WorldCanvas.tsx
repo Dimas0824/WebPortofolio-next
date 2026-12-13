@@ -27,6 +27,8 @@ export const WORLD = {
 
 function Rig() {
     const cur = useRef(worldStore.get().w);
+    const prevW = useRef(worldStore.get().w);
+    const speed = useRef(0);
     const mouse = useRef(new THREE.Vector2());
     const sm2 = useRef(new THREE.Vector2());
     const tmp = useMemo(() => ({ p: new THREE.Vector3(), l: new THREE.Vector3(), bg: new THREE.Color() }), []);
@@ -55,6 +57,18 @@ function Rig() {
         tmp.p.y += Math.sin(s.clock.elapsedTime * 0.5) * 0.06 * (1 - lock);
         s.camera.position.copy(tmp.p);
         s.camera.lookAt(tmp.l);
+        // terbang: FOV melebar & kamera miring sesuai kecepatan (nol saat terkunci ke kartu DOM)
+        const vel = (cur.current - prevW.current) / Math.max(dt, 1e-3);
+        prevW.current = cur.current;
+        speed.current += (vel - speed.current) * k;
+        const free = 1 - lock;
+        const cam = s.camera as THREE.PerspectiveCamera;
+        const fov = FOV + Math.min(14, Math.abs(speed.current) * 9) * free;
+        if (Math.abs(cam.fov - fov) > 0.01) {
+            cam.fov = fov;
+            cam.updateProjectionMatrix();
+        }
+        cam.rotateZ(Math.max(-0.16, Math.min(0.16, speed.current * 0.11)) * free * Math.sin(cur.current * Math.PI));
         // kabut menyesuaikan adegan: kota & kolam lebih dalam, cakrawala lebih jauh
         fog.uFogFar.value = 42 + sm(1.4, 2, cur.current) * 10 - sm(3.6, 4, cur.current) * 6 + sm(4.2, 5, cur.current) * 40;
         tmp.bg.set("#14303b").lerp(new THREE.Color("#0f2a33"), sm(3.5, 4.2, cur.current) * (1 - sm(4.4, 5, cur.current)));

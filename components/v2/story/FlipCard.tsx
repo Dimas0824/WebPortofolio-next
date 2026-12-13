@@ -35,6 +35,7 @@ export default function FlipCard({
                     <m.button
                         type="button"
                         className="flip-inner"
+                        data-cursor="balik"
                         aria-pressed={turned}
                         onPointerEnter={(e) => e.pointerType === "mouse" && setTurned(true)}
                         onPointerLeave={(e) => e.pointerType === "mouse" && setTurned(false)}

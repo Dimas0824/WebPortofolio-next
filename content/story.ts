@@ -14,7 +14,7 @@ export { CHAPTERS, TOTAL, hud } from "./chapters";
 /* ───────── 01 / 06 — HALO ───────── */
 export const halo = {
     eyebrow: t("HALO — SAYA", "HELLO — ME"),
-    headline: [t("Saya Dimas.", "I'm Dimas."), t("Di Malang, dibaca Samid.", "In Malang, it reads Samid.")] as Headline,
+    headline: [t("Saya Dimas.", "I'm Dimas."), t("Panggil saja Samid.", "Just call me Samid.")] as Headline,
     body: t(
         "Full-stack developer yang lebih sering mulai dari pertanyaan daripada dari kode.",
         "A full-stack developer who usually starts with questions rather than code.",
@@ -119,7 +119,7 @@ export const alat = {
 
 /* ───────── 05 / 06 — ORANGNYA ───────── */
 export const orang = {
-    headline: [t("Di balik layar,", "Behind the screen,"), t("ada orang Malang biasa.", "just a regular guy from Malang.")] as Headline,
+    headline: [t("Di balik layar,", "Behind the screen,"), t("cuma Samid biasa.", "just a regular Samid.")] as Headline,
     body: t(
         "Mahasiswa Teknik Informatika di Politeknik Negeri Malang. Sekarang magang di tim MIS sebuah perusahaan manufaktur, ikut membangun sistem pembelian dan persediaan. Skripsi saya memprediksi harga Bitcoin.",
         "Informatics Engineering student at Politeknik Negeri Malang. Currently interning with a manufacturer's MIS team, helping build the purchasing and inventory system. My thesis predicts the price of Bitcoin.",
@@ -129,11 +129,11 @@ export const orang = {
         "Off screen: a comet-koi & goldfish tank in the garage, plus a koi pond. Turns out a pond is a system too — you look after the water every day, not only when the fish get sick.",
     ),
     card: {
-        alias: "SAMID (walikan)",
+        alias: "SAMID",
         status: "MAGANG — MIS",
         role: "INFORMATICS ENG.",
         focus: "WEB & AIoT",
-        base: "MALANG [UTC+7]",
+        base: "INDONESIA [UTC+7]",
     },
     koi: t("Koi — klik untuk membalik arah", "Koi — click to turn it around"),
     pondHint: t("klik kolamnya — koinya balik arah", "click the pond — the koi turn around"),

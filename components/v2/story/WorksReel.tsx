@@ -115,7 +115,7 @@ export default function WorksReel({ groups, labels }: { groups: Group[]; labels:
                                     target="_blank"
                                     rel="noopener noreferrer"
                                     draggable={false}
-                                    className="v2-scard group flex min-h-[430px] w-[82vw] shrink-0 snap-center select-none flex-col rounded-[22px] border border-v2-hairline bg-v2-raised p-5 no-underline sm:w-[360px] md:w-[calc((min(100vw,1180px)-7rem-2.5rem)/3)] md:p-6"
+                                    data-cursor="buka" data-tilt="" className="v2-scard group flex min-h-[340px] w-[82vw] shrink-0 snap-center select-none flex-col rounded-[22px] border border-v2-hairline bg-v2-raised p-5 no-underline sm:w-[360px] md:w-[calc((min(100vw,1180px)-7rem-2.5rem)/3)] md:p-6"
                                 >
                                     <span className="flex items-start justify-between gap-2">
                                         <span className="font-v2-mono text-[11px] leading-tight">
@@ -126,12 +126,12 @@ export default function WorksReel({ groups, labels }: { groups: Group[]; labels:
                                             ↗
                                         </span>
                                     </span>
-                                    <h3 className="mt-4 font-v2-display text-[1.65rem] font-bold uppercase leading-[.95] text-v2-ink">{w.title}</h3>
-                                    <span className="mt-5 block font-v2-mono text-[10px] uppercase tracking-[.2em] text-v2-coral">{labels.problem}</span>
+                                    <h3 className="mt-3 font-v2-display text-[1.5rem] font-bold uppercase leading-[.95] text-v2-ink">{w.title}</h3>
+                                    <span className="mt-4 block font-v2-mono text-[10px] uppercase tracking-[.2em] text-v2-coral">{labels.problem}</span>
                                     <span className="mt-1.5 block text-[15px] font-semibold leading-snug text-v2-ink">{w.problem}</span>
                                     <span className="mt-4 block font-v2-mono text-[10px] uppercase tracking-[.2em] text-v2-sun">{labels.did}</span>
-                                    <span className="mt-1.5 line-clamp-4 text-sm leading-relaxed text-v2-muted">{w.did}</span>
-                                    <span className="mt-auto flex flex-wrap gap-1.5 pt-5">
+                                    <span className="mt-1.5 line-clamp-3 text-sm leading-relaxed text-v2-muted">{w.did}</span>
+                                    <span className="mt-auto flex flex-wrap gap-1.5 pt-4">
                                         {w.tech.slice(0, 3).map((t) => (
                                             <span key={t} className="rounded-full border border-v2-hairline px-2.5 py-1 font-v2-mono text-[10px] uppercase text-v2-muted">
                                                 {t}

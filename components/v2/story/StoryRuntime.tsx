@@ -60,6 +60,7 @@ export default function StoryRuntime() {
                 const lenis = new Lenis({ lerp: STORY.lenisLerp, smoothWheel: true, anchors: false });
                 setLenis(lenis);
                 lenis.on("scroll", ScrollTrigger.update);
+                lenis.on("scroll", (l: { velocity: number }) => worldStore.set({ v: l.velocity }));
                 const tick = (t: number) => lenis.raf(t * 1000);
                 gsap.ticker.add(tick);
                 gsap.ticker.lagSmoothing(0);
@@ -162,6 +163,33 @@ export default function StoryRuntime() {
                         );
                 }
                 if (rm) return;
+
+                /* ───── intro hero (sekali, hanya kalau dibuka di paling atas) ───── */
+                const top = document.getElementById("top");
+                if (top && window.scrollY < 40) {
+                    const q = (s: string) => Array.from(top.querySelectorAll<HTMLElement>(s));
+                    const cols = q(".lg\\:flex > [data-halo-out]");
+                    // tampilkan dulu (CSS pra-paint menyembunyikan) supaya nilai akhir from() = terlihat
+                    gsap.set(q("[data-halo-out]"), { autoAlpha: 1 });
+                    document.documentElement.classList.add("intro-done");
+                    const intro = gsap.timeline({ defaults: { ease: "expo.out" } });
+                    // badge salam saja (bukan kolom wordmark — satu elemen hanya satu tween intro)
+                    intro.from(q(":scope > div > [data-halo-out]:first-child"), { y: -30, autoAlpha: 0, duration: 0.9 }, 0.1);
+                    if (cols[0]) intro.from(cols[0], { x: -120, autoAlpha: 0, filter: "blur(14px)", duration: 1.4 }, 0.15);
+                    if (cols[1]) intro.from(cols[1], { x: 120, autoAlpha: 0, filter: "blur(14px)", duration: 1.4 }, 0.15);
+                    intro.from(q("[data-maskot]"), { y: 70, scale: 0.94, duration: 1.6, ease: "expo.out" }, 0);
+                    intro.from(q("[data-halo-out] .wi"), { yPercent: 110, autoAlpha: 0, duration: 1.1, stagger: 0.04 }, 0.45);
+                    intro.from(q("[data-halo-out] p:not(:has(.wi))"), { y: 18, autoAlpha: 0, duration: 0.9, stagger: 0.05 }, 0.7);
+                    intro.from(q("[data-magnet]"), { y: 30, autoAlpha: 0, duration: 1, stagger: 0.08 }, 0.8);
+                } else document.documentElement.classList.add("intro-done");
+
+                /* ───── heading melengkung mengikuti kecepatan scroll ───── */
+                const heads = gsap.utils.toArray<HTMLElement>("main h2[data-words]");
+                if (heads.length) {
+                    const skew = gsap.quickTo(heads, "skewY", { duration: 0.5, ease: "power3.out" });
+                    const off = worldStore.subscribe(() => skew(Math.max(-6, Math.min(6, worldStore.get().v * -0.18))));
+                    cleanups.push(off);
+                }
 
                 /* ───── heading per kata + fade body (selain section 02 di mode dunia) ───── */
                 const free = (el: Element) => !(worldOn && el.closest("#cara"));

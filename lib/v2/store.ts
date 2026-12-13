@@ -40,6 +40,8 @@ export type WorldState = {
     /** klik di kolam (NDC -1..1) → riak + koi balik arah */
     click: { x: number; y: number; t: number } | null;
     coarse: boolean;
+    /** kecepatan scroll Lenis (px/frame, bertanda) → FOV kick, kemiringan kamera, debu menyala */
+    v: number;
 };
-export const worldStore = createStore<WorldState>({ mode: "pending", w: 0, p: [0, 0, 0, 0, 0, 0], cards: [], tool: null, click: null, coarse: false });
+export const worldStore = createStore<WorldState>({ mode: "pending", w: 0, p: [0, 0, 0, 0, 0, 0], cards: [], tool: null, click: null, coarse: false, v: 0 });
 export const useWorldMode = () => useSyncExternalStore(worldStore.subscribe, () => worldStore.get().mode, () => "pending" as const);

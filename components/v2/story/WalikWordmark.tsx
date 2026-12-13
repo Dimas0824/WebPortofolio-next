@@ -22,6 +22,7 @@ export default function WalikWordmark({ className = "" }: { className?: string }
                 onPointerLeave={(e) => e.pointerType === "mouse" && setWalik(false)}
                 onClick={() => setWalik((v) => !v)}
                 data-walik={walik ? "SAMID" : "DIMAS"}
+                data-cursor={walik ? "DIMAS" : "SAMID?"}
             >
                 {ORDER.map((k, i) => (
                     <m.span

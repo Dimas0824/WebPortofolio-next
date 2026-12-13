@@ -3,6 +3,7 @@ import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo } from "react";
 import * as THREE from "three";
 import { FOG_GLSL, camCurve, fog, rng } from "./route";
+import { worldStore } from "@/lib/v2/store";
 
 /** debu cahaya di sepanjang rute — memberi rasa kedalaman & kecepatan saat kamera terbang */
 export default function Dust({ coarse }: { coarse: boolean }) {
@@ -26,9 +27,9 @@ export default function Dust({ coarse }: { coarse: boolean }) {
             transparent: true,
             depthWrite: false,
             blending: THREE.AdditiveBlending,
-            uniforms: { ...fog, uTime: { value: 0 }, uPx: { value: 1 } },
+            uniforms: { ...fog, uTime: { value: 0 }, uPx: { value: 1 }, uSpeed: { value: 0 } },
             vertexShader: /* glsl */ `
-                uniform float uTime; uniform float uPx; attribute float aSeed; varying float vA; varying float vDepth;
+                uniform float uTime; uniform float uPx; uniform float uSpeed; attribute float aSeed; varying float vA; varying float vDepth;
                 void main(){
                   vec3 p = position;
                   p.y += sin(uTime * .25 + aSeed * 30.) * .35;
@@ -36,8 +37,8 @@ export default function Dust({ coarse }: { coarse: boolean }) {
                   vec4 mv = modelViewMatrix * vec4(p, 1.);
                   vDepth = -mv.z;
                   gl_Position = projectionMatrix * mv;
-                  gl_PointSize = uPx * (1.2 + aSeed * 2.6) * (22. / max(1., vDepth));
-                  vA = (.35 + .65 * aSeed) * (.6 + .4 * sin(uTime * (.8 + aSeed) + aSeed * 50.));
+                  gl_PointSize = uPx * (1.2 + aSeed * 2.6) * (22. / max(1., vDepth)) * (1. + uSpeed * 1.4);
+                  vA = (.35 + .65 * aSeed) * (.6 + .4 * sin(uTime * (.8 + aSeed) + aSeed * 50.)) * (1. + uSpeed * 2.);
                 }`,
             fragmentShader: /* glsl */ `
                 ${FOG_GLSL}
@@ -60,6 +61,8 @@ export default function Dust({ coarse }: { coarse: boolean }) {
     useFrame((s) => {
         mat.uniforms.uTime.value = s.clock.elapsedTime;
         mat.uniforms.uPx.value = s.gl.getPixelRatio();
+        const sp = Math.min(1, Math.abs(worldStore.get().v) / 40);
+        mat.uniforms.uSpeed.value += (sp - mat.uniforms.uSpeed.value) * 0.08;
     });
     return <points geometry={geo} material={mat} frustumCulled={false} />;
 }

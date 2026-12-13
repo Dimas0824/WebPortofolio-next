@@ -46,11 +46,11 @@ export function rng(seed: number) {
  * Mengembalikan titik + "u" (posisi rute 0..LAST) per titik untuk draw-range.
  */
 export function threadPoints(compact = false): { pts: THREE.Vector3[]; u: number[] } {
-    const k0 = compact ? 0.5 : 1; // layar portrait: gulungan lebih kecil supaya tidak menutupi wordmark
+    const k0 = compact ? 0.36 : 1; // layar portrait: gulungan lebih kecil supaya tidak menutupi wordmark
     const pts: THREE.Vector3[] = [];
     const u: number[] = [];
     // 1. kusut
-    const C0 = v(0.35, 0.1, -4);
+    const C0 = v(0.35, compact ? 1.1 : 0.1, -4);
     const N0 = 260;
     for (let i = 0; i <= N0; i++) {
         const t = (i / N0) * Math.PI * 2 * 1.3;
@@ -73,7 +73,9 @@ export function threadPoints(compact = false): { pts: THREE.Vector3[]; u: number
         camCurve.getPoint(Math.min(1, t), tmp);
         lookCurve.getPoint(Math.min(1, t), ahead);
         const dir = ahead.sub(tmp).normalize();
-        const base = tmp.clone().addScaledVector(dir, 6.2).add(v(0, -1.7, 0));
+        // awal rute: tetap sejauh gulungan (tidak menyapu ke arah kamera), lalu menyatu ke 6.2 unit di depan
+        const reach = 6.2 + Math.max(0, 1 - s / 0.7) * 8;
+        const base = tmp.clone().addScaledVector(dir, reach).add(v(0, -1.7 * Math.min(1, s / 0.7), 0));
         const straight = Math.min(1, s / (LAST - 0.6));
         const amp = 1.6 * Math.pow(1 - straight, 1.6);
         const k = s * 9;

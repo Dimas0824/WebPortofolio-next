@@ -118,12 +118,14 @@ export default function SceneHalo() {
                 <div data-halo-out className="relative z-30 mt-4 flex w-full shrink-0 flex-row items-center justify-center gap-3 sm:w-auto sm:gap-4 lg:mt-[-70px] xl:mt-[-85px]">
                     <a
                         href="#kontak"
+                        data-magnet=""
                         className="v2-notch inline-flex flex-1 items-center justify-center gap-2 bg-v2-coral px-5 py-3 font-v2-display text-base font-black uppercase text-v2-canvas shadow-xl shadow-v2-coral/30 transition-all hover:-translate-y-0.5 hover:brightness-110 sm:flex-none sm:px-8 sm:py-3.5 sm:text-lg"
                     >
                         {halo.ctaTalk.id} <span aria-hidden="true">↗</span>
                     </a>
                     <a
                         href="#cara"
+                        data-magnet=""
                         className="v2-notch inline-flex flex-1 items-center justify-center gap-2 border border-v2-hairline bg-v2-canvas/80 px-5 py-3 font-v2-display text-base font-black uppercase text-v2-ink shadow-xl shadow-black/40 backdrop-blur-md transition-all hover:-translate-y-0.5 hover:bg-v2-ink hover:text-v2-canvas sm:flex-none sm:px-8 sm:py-3.5 sm:text-lg"
                     >
                         {halo.ctaHow.id} <span aria-hidden="true">↓</span>

@@ -58,7 +58,9 @@ export default function Thread({ coarse }: { coarse: boolean }) {
     const tmp = useMemo(() => new THREE.Vector3(), []);
     useFrame((s, dt) => {
         const { w } = worldStore.get();
-        const target = frac(Math.min(LAST + 0.2, w + 0.5 + 0.08));
+        // di hero (w≈0) hanya gulungan kusut; benang memanjang begitu scroll dimulai
+        const lead = Math.min(1, w / 0.15);
+        const target = frac(Math.min(LAST + 0.2, 0.08 + lead * (w + 0.5)));
         shown.current += (target - shown.current) * (1 - Math.exp(-dt * 3.2));
         const n = Math.floor(shown.current * segs);
         geo.setDrawRange(0, n * RADIAL * 6);

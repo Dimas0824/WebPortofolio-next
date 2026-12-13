@@ -45,6 +45,7 @@ export default function ToolMatrix({
                                         key={t}
                                         type="button"
                                         aria-pressed={tool === t}
+                                        data-cursor="lihat"
                                         onMouseEnter={() => setTool(t)}
                                         onFocus={() => setTool(t)}
                                         onClick={() => setTool((x) => (x === t ? null : t))}

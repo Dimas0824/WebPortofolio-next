@@ -18,7 +18,7 @@ function Spec({ k, v, accent = false }: { k: string; v: string; accent?: boolean
 export default function SceneOrang() {
     const c = orang.card;
     return (
-        <section id="about" data-chapter="4" className="relative overflow-hidden py-28 md:py-40">
+        <section id="about" data-chapter="4" data-cursor-world="klik kolam" className="relative overflow-hidden py-28 md:py-40">
             {/* koi DOM hanya di mode tanpa 3D; di mode dunia koinya ada di kolam 3D */}
             <div className="flow-only pointer-events-none absolute inset-x-0 top-10 h-[120px] [&>button]:pointer-events-auto">
                 <Koi label={orang.koi.id} />

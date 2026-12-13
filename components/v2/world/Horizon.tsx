@@ -42,12 +42,17 @@ export default function Horizon() {
                 vertexShader: /* glsl */ `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }`,
                 fragmentShader: /* glsl */ `
                     uniform float uTime; uniform float uOn; varying vec2 vUv;
+                    float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
                     void main(){
                       float x = abs(vUv.x - .5);
-                      float lane = smoothstep(.08 + (1. - vUv.y) * .1, .0, x);
-                      float wav = step(.62, fract(vUv.y * 60. + sin(vUv.x * 80. + uTime) * .2 - uTime * .4));
-                      vec3 c = vec3(.04,.11,.14) + vec3(.984,.753,.176) * lane * wav * vUv.y * .9;
-                      gl_FragColor = vec4(c, uOn);
+                      float far = vUv.y;                                   // 1 = cakrawala
+                      float lane = smoothstep(.16 * (1.15 - far), .0, x);   // jalur pantulan menyempit ke cakrawala
+                      vec2 g = vec2(vUv.x * 220., vUv.y * 90. - uTime * .35);
+                      float glint = smoothstep(.93, 1., h(floor(g))) * (.5 + .5 * sin(uTime * 3. + h(floor(g)) * 30.));
+                      vec3 deep = mix(vec3(.03,.09,.11), vec3(.10,.16,.17), far);
+                      vec3 warm = mix(vec3(1.,.376,.212), vec3(.984,.753,.176), far);
+                      vec3 c = deep + warm * (lane * (.25 + glint * .9) * far + smoothstep(.8, 1., far) * .18);
+                      gl_FragColor = vec4(c, uOn * smoothstep(0., .12, far + .05));
                     }`,
             }),
         );
@@ -74,16 +79,33 @@ export default function Horizon() {
         (sea.material as THREE.ShaderMaterial).uniforms.uOn.value = on;
         (sea.material as THREE.ShaderMaterial).uniforms.uTime.value = s.clock.elapsedTime;
         if (sun.current) {
-            sun.current.position.y = -1.2 + on * 3.2;
-            (sun.current.material as THREE.MeshBasicMaterial).opacity = on;
+            sun.current.position.y = -3.2 + on * 4.4;
+            const u = (sun.current.material as THREE.ShaderMaterial).uniforms;
+            u.uOn.value = on;
+            u.uTime.value = s.clock.elapsedTime;
         }
     });
     return (
         <group ref={group} position={CENTER.sun}>
             <primitive object={sky} position={[0, 8, -14]} />
-            <mesh ref={sun} position={[0, 2, -12]}>
-                <circleGeometry args={[5.5, 64]} />
-                <meshBasicMaterial color="#ffd27a" transparent toneMapped={false} />
+            <mesh ref={sun} position={[13, 2, -12]}>
+                <planeGeometry args={[26, 26]} />
+                <shaderMaterial
+                    transparent
+                    depthWrite={false}
+                    blending={THREE.AdditiveBlending}
+                    uniforms={{ uOn: { value: 0 }, uTime: { value: 0 } }}
+                    vertexShader={`varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }`}
+                    fragmentShader={`
+                        uniform float uOn; uniform float uTime; varying vec2 vUv;
+                        void main(){
+                          float d = length(vUv - .5) * 2.;
+                          float disc = smoothstep(.42, .4, d);
+                          float halo = pow(max(0., 1. - d), 2.6) * (.75 + .05 * sin(uTime * 1.3));
+                          vec3 c = mix(vec3(1., .5, .22), vec3(1., .86, .5), smoothstep(.4, 0., d)) * disc + vec3(1., .55, .25) * halo * .9;
+                          gl_FragColor = vec4(c * uOn, 1.);
+                        }`}
+                />
             </mesh>
             <primitive object={sea} position={[0, -1.2, 22]} />
         </group>

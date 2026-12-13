@@ -8,6 +8,7 @@ import SceneNgobrol from "@/components/v2/story/SceneNgobrol";
 import StoryHUD from "@/components/v2/story/StoryHUD";
 import StoryRuntime from "@/components/v2/story/StoryRuntime";
 import WalikEgg from "@/components/v2/story/WalikEgg";
+import Cursor from "@/components/v2/story/Cursor";
 
 /**
  * DIBALIK. — 6 section, satu cerita, SATU dunia 3D (copy: content/story.ts, dunia: components/v2/world).
@@ -30,6 +31,7 @@ export default function Page() {
             <StoryHUD />
             <StoryRuntime />
             <WalikEgg />
+            <Cursor />
         </main>
     );
 }
