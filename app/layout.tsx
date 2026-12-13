@@ -4,100 +4,79 @@ import "./globals.css";
 import { GoogleAnalytics } from "@next/third-parties/google";
 import { Plus_Jakarta_Sans, Space_Mono } from "next/font/google";
 import localFont from "next/font/local";
-import profile from "../content/profile";
 import { SITE_URL } from "@/lib/site-url";
+import { SITE_DESCRIPTION, SITE_KEYWORDS, SITE_NAME, SITE_TITLE, buildJsonLd, serializeJsonLd } from "@/lib/seo";
 import V2Navbar from "@/components/v2/Navbar";
 import FooterV2 from "@/components/v2/FooterSectionV2";
 import { NoiseLayer } from "@/components/v2/ui";
 
-const displayName = "irsyad dimas";
-
+// perf: hanya weight yang benar-benar dipakai (font-bold=700, font-black=900)
 const display = localFont({
   src: [
     { path: "../public/fonts/bigshoulders-700.woff2", weight: "700", style: "normal" },
-    { path: "../public/fonts/bigshoulders-800.woff2", weight: "800", style: "normal" },
     { path: "../public/fonts/bigshoulders-900.woff2", weight: "900", style: "normal" },
   ],
   variable: "--font-bigshoulders",
   display: "swap",
 });
-const sans = Plus_Jakarta_Sans({ subsets: ["latin"], weight: ["400", "600", "800"], variable: "--font-jakarta", display: "swap" });
+// Plus Jakarta Sans = variable font: tanpa `weight` -> 1 file untuk semua weight
+const sans = Plus_Jakarta_Sans({ subsets: ["latin"], variable: "--font-jakarta", display: "swap" });
 const mono = Space_Mono({ subsets: ["latin"], weight: ["400", "700"], variable: "--font-spacemono", display: "swap" });
 
 export const metadata: Metadata = {
-  title: `${displayName} · ${profile.title ?? "Portfolio"}`,
-  description: profile.bio ?? "Portfolio of irsyad dimas",
   metadataBase: new URL(SITE_URL),
-  alternates: {
-    canonical: "/",
+  title: { default: SITE_TITLE, template: `%s · ${SITE_NAME}` },
+  description: SITE_DESCRIPTION,
+  applicationName: SITE_NAME,
+  keywords: SITE_KEYWORDS,
+  authors: [{ name: SITE_NAME, url: SITE_URL }],
+  creator: SITE_NAME,
+  publisher: SITE_NAME,
+  category: "technology",
+  alternates: { canonical: "/" },
+  formatDetection: { email: false, address: false, telephone: false },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1, "max-video-preview": -1 },
   },
   openGraph: {
-    type: "website",
+    type: "profile",
     locale: "id_ID",
     url: "/",
-    title: `${displayName} · ${profile.title ?? "Portfolio"}`,
-    description: profile.bio ?? "Portfolio of irsyad dimas",
-    images: profile.images && profile.images.length > 0 ? [{ url: profile.images[0] }] : undefined,
+    siteName: SITE_NAME,
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
+    firstName: "Irsyad",
+    lastName: "Dimas",
+    username: "Dimas0824",
+    // og:image di-generate oleh app/opengraph-image.tsx
   },
   twitter: {
     card: "summary_large_image",
-    title: `${displayName} · ${profile.title ?? "Portfolio"}`,
-    description: profile.bio ?? "Portfolio of irsyad dimas",
-    images: profile.images && profile.images.length > 0 ? [profile.images[0]] : undefined,
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
   },
   icons: {
     icon: [
       { url: "/favico/favicon.ico", sizes: "any" },
-      { url: "/favico/apple-touch-icon.png", sizes: "180x180", type: "image/png" },
       { url: "/favico/favicon-32x32.png", sizes: "32x32", type: "image/png" },
       { url: "/favico/favicon-16x16.png", sizes: "16x16", type: "image/png" },
     ],
-    apple: [
-      { url: "/favico/apple-touch-icon.png", sizes: "180x180", type: "image/png" },
-    ],
+    apple: [{ url: "/favico/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
   },
+  manifest: "/site.webmanifest",
 };
 
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   themeColor: "#14303B",
+  colorScheme: "dark",
 };
 
-const jsonLd = {
-  "@context": "https://schema.org",
-  "@graph": [
-    {
-      "@type": "Person",
-      name: displayName,
-      description: profile.bio ?? "Portfolio of irsyad dimas",
-      url: SITE_URL,
-      image: profile.images && profile.images.length > 0 ? `${SITE_URL}${profile.images[0]}` : undefined,
-      sameAs: Object.values(profile.contacts),
-    },
-    {
-      "@type": "WebPage",
-      name: `${displayName} · ${profile.title ?? "Portfolio"}`,
-      description: profile.bio ?? "Portfolio of irsyad dimas",
-      url: SITE_URL,
-      mainEntity: {
-        "@type": "ItemList",
-        itemListElement: [
-          {
-            "@type": "ListItem",
-            position: 1,
-            url: "https://github.com/Dimas0824",
-          },
-          {
-            "@type": "ListItem",
-            position: 2,
-            url: "https://www.linkedin.com/in/muhammad-irsyad-dimas-abdillah-46424738a/",
-          },
-        ],
-      },
-    },
-  ],
-};
+/** pra-paint: tandai JS aktif (fallback no-JS di CSS memakai html:not([data-js])) */
+const JS_FLAG = `document.documentElement.setAttribute("data-js","")`;
 
 export default function RootLayout({
   children,
@@ -105,9 +84,9 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="id">
+    <html lang="id" suppressHydrationWarning>
       <head>
-        <link rel="manifest" href="/site.webmanifest" />
+        <script id="js-flag" dangerouslySetInnerHTML={{ __html: JS_FLAG }} />
         {/* browser-extension shim (Urban VPN dll): strip atribut sisipan sebelum React hydrate -> nol hydration-warning. Observer lepas sendiri 5s. */}
         <script
           id="ext-attr-shim"
@@ -117,14 +96,12 @@ export default function RootLayout({
         />
         {/* GA4 */}
         <GoogleAnalytics gaId="G-V8REYLFVXT" />
-        {/* JSON-LD Structured Data */}
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
-        />
+        {/* JSON-LD: WebSite + Person + ProfilePage(ItemList proyek) */}
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(buildJsonLd()) }} />
       </head>
       <body>
         <div className={`${display.variable} ${sans.variable} ${mono.variable} v2-root v2-silk font-v2-body min-h-screen overflow-x-clip`}>
+          <a href="#konten" className="v2-skip">Lewati ke konten</a>
           <NoiseLayer />
           <V2Navbar />
           {children}
