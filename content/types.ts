@@ -13,8 +13,6 @@ export type Profile = {
     passion?: string[];
     philosophy?: string;
     contacts: ContactInfo;
-    /** Optional array of image URLs used in hero/profile carousel */
-    images?: string[];
 };
 
 export type Skills = Record<string, string[]>;
