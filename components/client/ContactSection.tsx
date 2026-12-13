@@ -100,7 +100,7 @@ const ContactSection: React.FC<ContactSectionProps> = ({ contacts = {}, name }) 
                         className="mb-10"
                     >
                         <div className="text-[10px] font-black uppercase tracking-[0.35em] text-[#C2996B]">CONTACT</div>
-                        <h2 className="text-3xl md:text-4xl font-black tracking-tighter mt-3">Let's build something solid.</h2>
+                        <h2 className="text-3xl md:text-4xl font-black tracking-tighter mt-3">Let&apos;s build something solid.</h2>
                         <p className="text-gray-500 mt-3 max-w-2xl text-sm md:text-base">Email dan LinkedIn adalah jalur tercepat. Anda juga bisa mengirimkan ringkasan kebutuhan melalui form berikut.</p>
                     </motion.div>
 

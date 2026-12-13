@@ -54,7 +54,7 @@ const MarqueeStrip: React.FC<MarqueeStripProps> = ({ items }) => {
                             <span className="text-white text-2xl font-black uppercase tracking-tighter flex items-center gap-3">
                                 <Zap className="text-[#F2C18D] w-5 h-5 fill-current" /> {msg}
                             </span>
-                            <span className="text-[#F2C18D] text-2xl font-serif italic">Let's build something solid</span>
+                            <span className="text-[#F2C18D] text-2xl font-serif italic">Let&apos;s build something solid</span>
                             <span className="text-white text-2xl font-black uppercase tracking-tighter flex items-center gap-3">
                                 <Star className="text-[#F2C18D] w-5 h-5" /> {next}
                             </span>

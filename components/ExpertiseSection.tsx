@@ -49,7 +49,7 @@ const ExpertiseSection: React.FC<ExpertiseSectionProps> = ({ expertiseGroups }) 
                             <div className="bg-[#F2C18D] text-[#1A1A1A] text-[9px] font-black px-2 py-1 rounded-md animate-pulse shadow-[0_0_10px_rgba(242,193,141,0.5)]">ONLINE</div>
                         </div>
                         <h4 className="text-lg font-black mb-3 tracking-tight">Caffeine Powered.</h4>
-                        <p className="text-gray-400 text-[11px] leading-relaxed italic">"Mengubah kopi menjadi kode bersih. Kadang error, tapi seringnya jalan."</p>
+                        <p className="text-gray-400 text-[11px] leading-relaxed italic">&ldquo;Mengubah kopi menjadi kode bersih. Kadang error, tapi seringnya jalan.&rdquo;</p>
                     </div>
                     <div className="pt-6 border-t border-white/10 grid grid-cols-2 gap-3 text-[9px] font-black uppercase tracking-widest text-[#F2C18D] relative z-10">
                         <div>

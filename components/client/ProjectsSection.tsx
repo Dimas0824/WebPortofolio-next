@@ -26,7 +26,7 @@ const ProjectsSection: React.FC<ProjectsSectionProps> = ({ projects }) => {
         setActiveIndex(index);
     };
 
-    const onDragEnd = (e: any, { offset, velocity }: PanInfo) => {
+    const onDragEnd = (e: unknown, { offset, velocity }: PanInfo) => {
         const swipe = Math.abs(offset.x) * velocity.x;
 
         // Jika digeser cukup jauh ke kiri (Next)
