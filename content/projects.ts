@@ -15,6 +15,8 @@ export default [
         tech: ["Next.js 16", "React 19", "TypeScript", "Tailwind 4", "Supabase", "MQTT", "Leaflet"],
         link: "https://github.com/Dimas0824/floodwatch",
         category: "Next.js",
+        group: "fisik",
+        problem: "Data sensor banjir yang mentah tidak berguna kalau warga dan petugas tidak bisa membacanya dengan cepat.",
         image: og("floodwatch")
     },
     {
@@ -23,6 +25,8 @@ export default [
         tech: ["Django", "Python", "SQLite", "MQTT", "AWS IoT Core"],
         link: "https://github.com/Dimas0824/SimFLOODWATCHV2",
         category: "Django",
+        group: "fisik",
+        problem: "Firmware harus diuji, padahal hardware-nya belum tentu siap di meja.",
         image: og("SimFLOODWATCHV2")
     },
     {
@@ -31,6 +35,8 @@ export default [
         tech: ["ESP32-C6", "C++", "PlatformIO", "FreeRTOS", "OLED", "MQTT"],
         link: "https://github.com/Dimas0824/FloodWatchV2",
         category: "Embedded",
+        group: "fisik",
+        problem: "Ketinggian air harus terbaca dan ditindaklanjuti di lokasi, bahkan sebelum ada yang membuka dashboard.",
         image: og("FloodWatchV2")
     },
     {
@@ -39,6 +45,8 @@ export default [
         tech: ["Next.js", "React", "TypeScript", "Tailwind"],
         link: "https://github.com/Dimas0824/invoicegenerator",
         category: "Next.js",
+        group: "uang",
+        problem: "Invoice dan kwitansi sering diketik ulang satu per satu, padahal datanya sama.",
         image: og("invoicegenerator")
     },
     {
@@ -47,6 +55,8 @@ export default [
         tech: ["Laravel 11", "PHP", "Inertia.js", "React 19", "MySQL", "Tailwind 4"],
         link: "https://github.com/Dimas0824/PayTo",
         category: "Laravel 11",
+        group: "uang",
+        problem: "Penjualan, refund, dan stok gampang tidak sinkron kalau dicatat di tempat yang berbeda.",
         image: og("PayTo")
     },
     {
@@ -55,6 +65,8 @@ export default [
         tech: ["Laravel 10", "Livewire", "Flux UI", "Livewire Volt", "MySQL"],
         link: "https://github.com/Dimas0824/MAGNET-Magang-Network-And-Tracking",
         category: "Laravel 10",
+        group: "orang",
+        problem: "Menempatkan mahasiswa magang secara manual rawan subjektif dan makan waktu.",
         image: "https://images.unsplash.com/photo-1555066931-4365d14bab8c?auto=format&fit=crop&w=1200&q=80"
     },
     {
@@ -63,6 +75,8 @@ export default [
         tech: ["Python", "TensorFlow", "Keras"],
         link: "https://github.com/Dimas0824/IHSG-LSTM_Forecasting",
         category: "Python",
+        group: "data",
+        problem: "Arah pergerakan IHSG sulit dibaca hanya dari grafik harian.",
         image: "https://images.unsplash.com/photo-161197478985-9c2a0a7236a3?auto=format&fit=crop&w=1200&q=80"
     },
     {
@@ -71,6 +85,8 @@ export default [
         tech: ["Python", "Scikit-learn", "Pandas", "NumPy"],
         link: "https://github.com/Dimas0824/streamlytics-netflix",
         category: "Python",
+        group: "data",
+        problem: "Riwayat tontonan pengguna tidak bercerita apa-apa sebelum polanya dikelompokkan.",
         image: "https://images.unsplash.com/photo-1574375927938-d5a98e8ffe85?auto=format&fit=crop&w=1200&q=80"
     },
     {
@@ -79,6 +95,8 @@ export default [
         tech: ["PHP Native", "MySQL", "Git", "Project Management"],
         link: "https://github.com/VarizkyNaldiba/TataTertibMhs",
         category: "PHP Native",
+        group: "orang",
+        problem: "Pencatatan pelanggaran tata tertib kampus masih tersebar di kertas dan rekap manual.",
         image: "https://images.unsplash.com/photo-1554415707-6e8cfc93fe23?auto=format&fit=crop&w=1200&q=80"
     },
     {
@@ -87,6 +105,8 @@ export default [
         tech: ["PHP Native", "PDO", "MySQL", "MVC", "Security", "Pentest"],
         link: "https://github.com/Dimas0824/TataTertibMhsV2.git",
         category: "Security",
+        group: "orang",
+        problem: "Kode lama yang sudah jalan belum tentu aman — termasuk kode saya sendiri.",
         image: og("TataTertibMhsV2")
     },
     {
@@ -95,6 +115,8 @@ export default [
         tech: ["Flutter", "Dart", "Local Notification", "Task Management", "Neuromorphic UI"],
         link: "https://github.com/Dimas0824/Oi-Kerjain.git",
         category: "Flutter",
+        group: "orang",
+        problem: "Tugas harian gampang terlewat kalau pengingatnya cuma sekali dan mudah diabaikan.",
         image: "https://images.unsplash.com/photo-1554224155-8d04cb21cd6c?auto=format&fit=crop&w=1200&q=80"
     },
     {
@@ -103,6 +125,8 @@ export default [
         tech: ["Java", "CLI"],
         link: "https://github.com/HaikalMuhammadRafli/Sistem-Kasir_kel01",
         category: "Java",
+        group: "uang",
+        problem: "Operasional kafe tetap butuh menu, stok, dan laporan yang tercatat rapi.",
         image: "https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?auto=format&fit=crop&w=1200&q=80"
     },
     {
@@ -111,6 +135,8 @@ export default [
         tech: ["Python", "Scikit-learn", "NLTK", "TF-IDF", "WordCloud"],
         link: "https://github.com/FarrelAD/Simple-TikTok-Post-Text-Mining",
         category: "Python",
+        group: "data",
+        problem: "Opini publik soal kebijakan diskon listrik tersebar di ribuan komentar.",
         image: "https://images.unsplash.com/photo-1611162617213-7d7a39e9b1d7?auto=format&fit=crop&w=1200&q=80"
     },
     {
@@ -119,6 +145,8 @@ export default [
         tech: ["Python", "Algorithms", "BFS", "DFS", "UCS", "DLS"],
         link: "https://github.com/FarrelAD/Uninformed-Search-Algorithms-Comparison",
         category: "Algorithms",
+        group: "data",
+        problem: "Memilih algoritma pencarian tanpa membandingkannya cuma tebak-tebakan.",
         image: "https://images.unsplash.com/photo-1509228468518-180dd4864904?auto=format&fit=crop&w=1200&q=80"
     }
 ] as PortfolioItem[];

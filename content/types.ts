@@ -26,6 +26,25 @@ export type PortfolioItem = {
     link: string;
     category?: string;
     image?: string;
+    /** kelompok masalah di section 03 (HASIL) */
+    group?: WorkGroup;
+    /** satu kalimat: masalah yang diselesaikan (bukan klaim angka) */
+    problem?: string;
+};
+
+export type WorkGroup = "uang" | "data" | "fisik" | "orang";
+
+/** teks dwibahasa: ID utama, EN untuk toggle bahasa (belum ada sistem bahasa di situs) */
+export type Copy = { id: string; en: string };
+
+/** headline 2 baris: baris kedua = penekanan (coral) */
+export type Headline = [Copy, Copy];
+
+export type Chapter = {
+    n: string;
+    id: string;
+    hud: string;
+    nav?: string;
 };
 
 export type ExpertiseGroup = {
