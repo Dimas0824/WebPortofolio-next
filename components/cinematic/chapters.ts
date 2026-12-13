@@ -145,5 +145,4 @@ export const UI: Record<string, T> = {
   works: { id: "Lihat Works ↓", en: "See Works ↓" },
   talk: { id: "Ngobrol ↗", en: "Let's talk ↗" },
   loading: { id: "LOADING SEQUENCE", en: "LOADING SEQUENCE" },
-  play: { id: "▶ Putar versi sinematik", en: "▶ Play cinematic version" },
 };

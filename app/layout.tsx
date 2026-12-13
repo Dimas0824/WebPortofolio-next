@@ -9,7 +9,7 @@ import { SITE_DESCRIPTION, SITE_KEYWORDS, SITE_NAME, SITE_TITLE, buildJsonLd, se
 import V2Navbar from "@/components/v2/Navbar";
 import FooterV2 from "@/components/v2/FooterSectionV2";
 import { NoiseLayer } from "@/components/v2/ui";
-import SilkField from "@/components/v2/gl/SilkField";
+import CineHUD from "@/components/cinematic/CineHUD";
 import SmoothScroll from "@/components/cinematic/SmoothScroll";
 
 // perf: hanya weight yang benar-benar dipakai (font-bold=700, font-black=900); 800 tak pernah dirender tapi ikut di-preload
@@ -80,12 +80,10 @@ export const viewport: Viewport = {
 /*
  * Skrip pra-paint (jalan sebelum first paint -> tanpa flash):
  *  data-motion="on"  gate animasi. Pengaman: dicabut bila MotionRuntime tak jalan dalam 2.5s (JS gagal) -> konten statis.
- *  data-rm           gerak-dikurangi (OS prefers-reduced-motion). ?motion=full memaksa animasi penuh (disimpan),
- *                    ?motion=auto kembali ikut OS.
+ *  data-rm           mode statis. ANIMASI DIPAKSA SELALU AKTIF (keputusan pemilik situs, 2026-12-13):
+ *                    setting OS prefers-reduced-motion diabaikan; mode statis hanya lewat ?motion=reduced.
  */
-const MOTION_GATE = `(function(){var d=document.documentElement,q=location.search,ls=null,ss=null;try{ls=localStorage;ss=sessionStorage}catch(e){}
-if(ls){if(/[?&]motion=full/.test(q))ls.setItem("v2-motion","full");if(/[?&]motion=auto/.test(q))ls.removeItem("v2-motion")}
-var full=ls&&ls.getItem("v2-motion")==="full";if(!full&&window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches)d.setAttribute("data-rm","");
+const MOTION_GATE = `(function(){var d=document.documentElement;if(/[?&]motion=reduced/.test(location.search))d.setAttribute("data-rm","");
 d.setAttribute("data-motion","on");setTimeout(function(){if(!window.__v2motion)d.removeAttribute("data-motion")},2500)})();`;
 
 export default function RootLayout({
@@ -112,10 +110,10 @@ export default function RootLayout({
       <body>
         <div className={`${display.variable} ${sans.variable} ${mono.variable} v2-root v2-silk font-v2-body min-h-screen overflow-x-clip`}>
           <a href="#konten" className="v2-skip">Lewati ke konten</a>
-          <SilkField />
           <SmoothScroll />
           <NoiseLayer />
           <V2Navbar />
+          <CineHUD />
           {children}
           <FooterV2 />
         </div>

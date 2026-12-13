@@ -5,14 +5,14 @@ import { useRef, type ReactNode } from "react";
  * Tilt 3D + kilau hologram untuk ID card. Hanya pointer presisi (mouse/pen) dan bila motion diizinkan;
  * update dibatasi 1x per frame (rAF) dan hanya menulis 4 CSS var -> tanpa re-render React.
  */
-export default function TiltCard({ children, className = "", max = 9 }: { children: ReactNode; className?: string; max?: number }) {
+export default function TiltCard({ children, className = "", max = 9, step }: { children: ReactNode; className?: string; max?: number; step?: string }) {
   const ref = useRef<HTMLDivElement>(null);
   const raf = useRef(0);
 
   const allowed = () =>
     typeof window !== "undefined" &&
     window.matchMedia("(pointer: fine)").matches &&
-    !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    !document.documentElement.hasAttribute("data-rm");
 
   const onMove = (e: React.PointerEvent) => {
     const el = ref.current;
@@ -40,7 +40,7 @@ export default function TiltCard({ children, className = "", max = 9 }: { childr
   };
 
   return (
-    <div ref={ref} className={`v2-tilt ${className}`} onPointerMove={onMove} onPointerLeave={onLeave}>
+    <div ref={ref} data-step={step} className={`v2-tilt ${className}`} onPointerMove={onMove} onPointerLeave={onLeave}>
       {children}
     </div>
   );

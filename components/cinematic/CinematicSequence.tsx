@@ -8,11 +8,11 @@ import { createLiteScene, type Anchors } from "./liteScene";
 import Hotspot from "./Hotspot";
 import LiveTelemetry from "./LiveTelemetry";
 import { scrollToTarget } from "./SmoothScroll";
+import { announceChapter } from "./story";
 
 gsap.registerPlugin(ScrollTrigger);
 
 const MASKOT_SRC = "/_next/image?url=%2Fimages%2Fv2%2Fmaskot.png&w=828&q=80";
-const GLYPHS = "!<>-_\\/[]{}=+*^?#01";
 const pad = (n: number) => String(n).padStart(2, "0");
 
 /** pecah teks per kata: tiap kata dibungkus span overflow:hidden agar bisa "naik dari balik masker" */
@@ -36,7 +36,6 @@ export default function CinematicSequence({ projects, lang = "id" }: { projects:
   const hotLayer = useRef<HTMLDivElement>(null);
   const bar = useRef<HTMLSpanElement>(null);
   const pct = useRef<HTMLSpanElement>(null);
-  const counter = useRef<HTMLSpanElement>(null);
   const hint = useRef<HTMLParagraphElement>(null);
   const loader = useRef<HTMLParagraphElement>(null);
   const { state, drawFrame, frameCount } = useFrameSequence();
@@ -174,18 +173,6 @@ export default function CinematicSequence({ projects, lang = "id" }: { projects:
     }
 
     let activeCh = -1;
-    const scrambleTo = (text: string) => {
-      const el = counter.current;
-      if (!el) return;
-      let f = 0;
-      const frames = 10;
-      const step = () => {
-        f++;
-        el.textContent = Array.from(text, (c, i) => (c === " " || i / text.length < f / frames ? c : GLYPHS[(Math.random() * GLYPHS.length) | 0])).join("");
-        if (f < frames) window.setTimeout(step, 32);
-      };
-      step();
-    };
 
     const ctx = gsap.context(() => {
       const isMobile = window.innerWidth <= MOBILE_MAX;
@@ -210,6 +197,9 @@ export default function CinematicSequence({ projects, lang = "id" }: { projects:
           scrub: SCRUB,
           anticipatePin: 1,
           invalidateOnRefresh: true,
+          // keluar/masuk lagi: paksa umumkan ulang chapter hero yang aktif
+          onLeave: () => (activeCh = -1),
+          onEnterBack: () => (activeCh = -1),
           onUpdate: (self) => {
             const v = self.getVelocity();
             const blur = Math.min(2, Math.abs(v) / 2500);
@@ -238,9 +228,10 @@ export default function CinematicSequence({ projects, lang = "id" }: { projects:
             CHAPTERS.forEach((c, i) => {
               if (st.p >= c.start - 0.02) a = i;
             });
-            if (a !== activeCh) {
+            // hanya saat pin hero aktif: scrub yang masih "mengejar" setelah keluar tak boleh menimpa chapter section lain
+            if (a !== activeCh && tl.scrollTrigger?.isActive) {
               activeCh = a;
-              scrambleTo(`${pad(a + 1)} / ${pad(CHAPTERS.length)} — ${CHAPTERS[a].hud}`);
+              announceChapter(a);
               s.dataset.chapter = CHAPTERS[a].key;
             }
           },
@@ -365,34 +356,12 @@ export default function CinematicSequence({ projects, lang = "id" }: { projects:
         </figure>
       </div>
 
-      {/* mode gerak-dikurangi: tawarkan versi sinematik (disimpan di localStorage, sama dengan ?motion=full) */}
-      <button
-        type="button"
-        onClick={() => {
-          try {
-            localStorage.setItem("v2-motion", "full");
-          } catch {}
-          location.reload();
-        }}
-        className="cine-rm-play cine-glass absolute bottom-6 left-1/2 z-40 -translate-x-1/2 items-center gap-2 rounded-full px-5 py-3 font-v2-mono text-[11px] font-bold uppercase tracking-[.16em] text-v2-ink transition-colors hover:bg-v2-coral hover:text-v2-canvas"
-      >
-        {UI.play[lang]}
-      </button>
-
       {/* HUD */}
       <div className="cine-hud pointer-events-none absolute inset-0 z-40">
-        <div className="absolute left-4 top-[84px] font-v2-mono text-[10px] uppercase tracking-[.22em] text-v2-muted md:left-8 md:top-[96px]">
-          <p className="text-v2-ink/90">SEQUENCE // ID-01</p>
-          <p className="mt-1 flex items-center gap-2">
-            <span className="cine-blink h-1.5 w-1.5 rounded-full bg-emerald-400" /> SYS: ONLINE <span className="text-v2-sun/70">[AUTH_LVL.1]</span>
-          </p>
-          <div className="cine-tele invisible mt-2">
-            <LiveTelemetry />
-          </div>
+        {/* label sistem & counter chapter ada di HUD global (CineHUD); di sini hanya telemetri chapter SIGNAL */}
+        <div className="cine-tele invisible absolute left-4 top-[124px] md:left-8 md:top-[136px]">
+          <LiveTelemetry />
         </div>
-        <p className="absolute right-4 top-[84px] font-v2-mono text-[10px] uppercase tracking-[.22em] text-v2-ink/90 md:right-8 md:top-[96px]">
-          <span ref={counter}>01 / {pad(CHAPTERS.length)} — {CHAPTERS[0].hud}</span>
-        </p>
 
         <div className="absolute inset-x-4 bottom-5 md:inset-x-8 md:bottom-7">
           <div className="mb-3 flex items-end justify-between gap-4 font-v2-mono text-[10px] uppercase tracking-[.22em]">

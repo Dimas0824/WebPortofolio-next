@@ -1,7 +1,8 @@
 import type React from "react";
 import { ArrowUpRight, ChevronDown } from "lucide-react";
 import type { PortfolioItem } from "@/content/types";
-import { Eyebrow } from "./ui";
+import CineSection from "@/components/cinematic/CineSection";
+import Words from "@/components/cinematic/Words";
 import WorkCover from "./WorkCover";
 
 /**
@@ -16,13 +17,13 @@ function FeaturedCard({ work, index }: { work: PortfolioItem; index: number }) {
       href={work.link}
       target="_blank"
       rel="noopener noreferrer"
-      data-reveal="rise"
+      data-step="1"
       className="v2-feat group w-[76vw] max-w-[340px] shrink-0 snap-center md:w-auto md:max-w-none"
     >
       <div className="v2-feat-cover">
         <WorkCover work={work} index={index} />
       </div>
-      <div className="flex flex-1 flex-col p-5 md:p-6">
+      <div className="flex flex-1 flex-col p-5">
         <p className="font-v2-mono text-[11px] uppercase tracking-[.1em]">
           <span className="text-v2-sun">{pad(index + 1)}</span> <span className="text-v2-muted">/ {work.category ?? "Web"}</span>
         </p>
@@ -80,12 +81,13 @@ function Row({ work, index, order }: { work: PortfolioItem; index: number; order
 
 export default function WorksSection({ featured, rest }: { featured: PortfolioItem[]; rest: PortfolioItem[] }) {
   return (
-    <section id="works" className="py-24">
+    <CineSection id="works" chapter={4} scene="archive" pin={1.3} className="flex min-h-screen flex-col justify-center pb-10 pt-24">
       <div className="mx-auto max-w-[1180px] px-4 md:px-6">
-        <div className="mb-10">
-          <Eyebrow index="01" label="WORKS" />
-          <h2 data-reveal="mask" className="v2-mask mt-3 font-v2-display text-5xl font-bold uppercase md:text-6xl">
-            <span>Yang pernah dibangun</span>
+        <div className="mb-8">
+          <p className="font-v2-mono text-[11px] uppercase tracking-[.28em] text-v2-sun">Chapter Five — Works</p>
+          <h2 className="mt-3 font-v2-display font-black uppercase leading-[.92] text-v2-ink text-[clamp(2.6rem,5vw,4.5rem)]">
+            <span className="block md:inline"><Words text="Yang pernah" /></span>{" "}
+            <span className="block md:inline"><Words text="dibangun." accent /></span>
           </h2>
         </div>
 
@@ -97,7 +99,7 @@ export default function WorksSection({ featured, rest }: { featured: PortfolioIt
         </div>
 
         {rest.length > 0 && (
-          <details className="v2-more mt-8">
+          <details data-step="2" className="v2-more mt-8">
             <summary className="v2-notch inline-flex items-center gap-3 border border-v2-hairline px-6 py-3.5 font-v2-display text-lg font-black uppercase text-v2-ink transition-colors hover:bg-v2-ink hover:text-v2-canvas">
               <span className="v2-more-label-closed">Lihat {rest.length} proyek lainnya</span>
               <span className="v2-more-label-open">Tutup daftar</span>
@@ -111,6 +113,6 @@ export default function WorksSection({ featured, rest }: { featured: PortfolioIt
           </details>
         )}
       </div>
-    </section>
+    </CineSection>
   );
 }

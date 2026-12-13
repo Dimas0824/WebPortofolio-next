@@ -305,7 +305,7 @@
 /* ═══════════════════════════════════════════════════════════════════════════
    v2 MOTION SYSTEM v2 (2026-12-13)
    Hero = CinematicSequence (components/cinematic, GSAP + Lenis). Section lain:
-   latar silk WebGL (SilkField), reveal/scramble (MotionRuntime), WORKS ringkas.
+   kanvas dunia (WorldCanvas) + CineSection (pin/scrub per section) + HUD global (CineHUD).
    Atribut di <html> (dipasang skrip pra-paint di layout.tsx):
      data-motion="on"  gate; tanpa ini semua konten tampil statis (JS mati = aman)
      data-rm           mode gerak-dikurangi (prefers-reduced-motion, kecuali ?motion=full)
@@ -335,20 +335,6 @@
   top: 1rem;
 }
 
-/* ── 0. Kanvas WebGL ── */
-.v2-gl-bg {
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  width: 100%;
-  height: 100%;
-  opacity: 0;
-  transition: opacity 1.4s ease;
-  pointer-events: none;
-}
-.v2-gl-bg[data-ready] {
-  opacity: 1;
-}
 
 /* ── 3. Scroll-driven (progressive enhancement) ── */
 .v2-progress {
@@ -492,7 +478,7 @@
 }
 .v2-feat-cover {
   position: relative;
-  aspect-ratio: 16 / 10;
+  aspect-ratio: 16 / 9;
   overflow: hidden;
   background: var(--color-v2-deep);
 }
@@ -1006,22 +992,10 @@ html.lenis body {
 [data-rm] .cine {
   background: var(--color-v2-canvas);
 }
-.cine-rm-play {
-  display: none;
-}
-[data-rm] .cine-rm-play {
-  display: inline-flex;
-  top: calc(100svh - 4.5rem);
-  bottom: auto;
-}
 @media (max-width: 767px) {
   [data-rm] .cine-ch[data-ch="0"] {
     top: calc(100svh - 5.5rem);
     bottom: auto;
     translate: 0 -100%;
-  }
-  [data-rm] .cine-rm-play {
-    top: calc(100svh - 4.25rem);
-    white-space: nowrap;
   }
 }

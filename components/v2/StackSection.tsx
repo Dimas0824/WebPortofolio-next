@@ -1,5 +1,6 @@
 import type { ExpertiseGroup } from "@/content/types";
-import { Eyebrow } from "./ui";
+import CineSection from "@/components/cinematic/CineSection";
+import Words from "@/components/cinematic/Words";
 
 /** STACK ringkas: satu baris tipografi per kategori (±setengah layar), tanpa kartu. */
 const CATS: Record<string, { label: string; color: string }> = {
@@ -11,12 +12,13 @@ const CATS: Record<string, { label: string; color: string }> = {
 
 export default function StackSection({ groups }: { groups: ExpertiseGroup[] }) {
   return (
-    <section id="stack" className="py-24">
+    <CineSection id="stack" chapter={5} scene="constellation" pin={1.1} className="flex min-h-screen flex-col justify-center py-24">
       <div className="mx-auto max-w-[1180px] px-4 md:px-6">
         <div className="mb-10">
-          <Eyebrow index="02" label="STACK" />
-          <h2 data-reveal="mask" className="v2-mask mt-3 font-v2-display text-5xl font-bold uppercase text-v2-ink md:text-6xl">
-            <span>Tool yang digunakan</span>
+          <p className="font-v2-mono text-[11px] uppercase tracking-[.28em] text-v2-sun">Chapter Six — Stack</p>
+          <h2 className="mt-3 font-v2-display font-black uppercase leading-[.92] text-v2-ink text-[clamp(2.6rem,5vw,4.5rem)]">
+            <span className="block md:inline"><Words text="Tool yang" /></span>{" "}
+            <span className="block md:inline"><Words text="digunakan." accent /></span>
           </h2>
         </div>
 
@@ -24,7 +26,7 @@ export default function StackSection({ groups }: { groups: ExpertiseGroup[] }) {
           {groups.map((g) => {
             const c = CATS[g.category] ?? { label: g.category, color: "#9DB6BC" };
             return (
-              <div key={g.category} data-reveal="rise" className="grid gap-2 py-5 md:grid-cols-[12rem_1fr] md:items-baseline md:gap-8 md:py-6">
+              <div key={g.category} data-step="1" className="grid gap-2 py-5 md:grid-cols-[12rem_1fr] md:items-baseline md:gap-8 md:py-6">
                 <dt className="flex items-center gap-2.5 font-v2-mono text-[11px] uppercase tracking-[.18em] text-v2-muted">
                   <span aria-hidden="true" className="h-2 w-2 rounded-full" style={{ background: c.color }} />
                   {c.label}
@@ -47,6 +49,6 @@ export default function StackSection({ groups }: { groups: ExpertiseGroup[] }) {
           })}
         </dl>
       </div>
-    </section>
+    </CineSection>
   );
 }

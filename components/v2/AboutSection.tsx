@@ -1,26 +1,27 @@
 import type React from "react";
 import type { Profile } from "@/content/types";
 import TiltCard from "./motion/TiltCard";
+import CineSection from "@/components/cinematic/CineSection";
+import Words from "@/components/cinematic/Words";
 
 const ABOUT =
   "Panggil aja Samid — masih undergraduate di Informatics Engineering, tapi kerjaan di atas tadi udah cukup jujur soal apa yang saya suka: bikin sesuatu yang tadinya ribet jadi simpel dan otomatis. Kalau ada yang menarik dari situ, atau cuma mau ngobrol, tinggal geser ke bawah.";
 
 export default function AboutSection({ profile }: { profile: Profile }) {
   return (
-    <section id="about" className="py-24">
+    <CineSection id="about" chapter={6} scene="scan" pin={1.2} className="flex min-h-screen flex-col justify-center py-24">
       <div className="mx-auto max-w-[1180px] px-4 md:px-6">
         <div className="mb-10">
-          <p data-scramble className="font-v2-mono text-xs uppercase tracking-[.2em] text-v2-sun">
-            03 / ABOUT
-          </p>
-          <h2 data-reveal="mask" className="v2-mask mt-3 font-v2-display text-5xl font-bold uppercase md:text-6xl text-v2-ink">
-            <span>Siapa Saya?</span>
+          <p className="font-v2-mono text-[11px] uppercase tracking-[.28em] text-v2-sun">Chapter Seven — About</p>
+          <h2 className="mt-3 font-v2-display font-black uppercase leading-[.92] text-v2-ink text-[clamp(2.6rem,5vw,4.5rem)]">
+            <span className="block md:inline"><Words text="Siapa" /></span>{" "}
+            <span className="block md:inline"><Words text="saya?" accent /></span>
           </h2>
         </div>
 
-        <div data-reveal="rise" className="grid gap-8 rounded-[24px] bg-v2-raised p-6 md:grid-cols-[40%_1fr] md:p-10">
+        <div data-reveal="section" className="cine-glass grid gap-8 rounded-[24px] p-6 md:grid-cols-[40%_1fr] md:p-10">
           {/* LEFT: Futuristic IT Developer ID Card with Cybernetic Ornaments */}
-          <TiltCard className="relative">
+          <TiltCard step="1" className="relative">
             <span
               aria-hidden="true"
               className="absolute -left-0.5 -top-3 z-10 bg-v2-deep font-v2-mono text-[10px] uppercase tracking-[.2em] text-v2-sun"
@@ -185,7 +186,7 @@ export default function AboutSection({ profile }: { profile: Profile }) {
           </TiltCard>
 
           {/* RIGHT: Restored Exactly to Original */}
-          <div className="flex flex-col justify-center">
+          <div data-step="2" className="flex flex-col justify-center">
             <p className="v2-words mt-1 max-w-xl text-lg leading-relaxed text-v2-ink md:text-xl">
               {ABOUT.split(" ").map((w, i, all) => (
                 <span key={i} style={{ "--w0": `${18 + (i / all.length) * 42}%`, "--w1": `${24 + (i / all.length) * 42}%` } as React.CSSProperties}>
@@ -208,6 +209,6 @@ export default function AboutSection({ profile }: { profile: Profile }) {
           </div>
         </div>
       </div>
-    </section>
+    </CineSection>
   );
 }

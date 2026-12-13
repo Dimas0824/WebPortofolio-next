@@ -1,6 +1,8 @@
 import profile from "@/content/profile";
 import { V2Maskot } from "./ui";
 import CopyButton from "./CopyButton";
+import CineSection from "@/components/cinematic/CineSection";
+import Words from "@/components/cinematic/Words";
 import { IconMail, IconGithub, IconLinkedin, IconInstagram } from "./icons";
 
 const TILES = [
@@ -12,28 +14,25 @@ const TILES = [
 
 export default function ContactBanner() {
   return (
-    <section id="kontak" className="py-24">
+    <CineSection id="kontak" chapter={7} scene="dusk" pin={1} className="flex min-h-screen flex-col justify-center px-4 py-24">
       <div
-        className="v2-spill relative mx-auto max-w-[1180px] overflow-hidden rounded-[24px] border border-v2-hairline px-5 py-8 md:px-8"
-        style={{ background: "#1B3D4A" }}
+        className="cine-glass relative mx-auto w-full max-w-[1180px] overflow-hidden rounded-[24px] px-5 py-8 md:px-8"
       >
-        <p data-scramble className="font-v2-mono text-xs uppercase tracking-[.2em] text-v2-sun">
-          00 / PENUTUP
-        </p>
+        <p className="font-v2-mono text-[11px] uppercase tracking-[.28em] text-v2-sun">Chapter Eight — Contact</p>
         <div className="mt-8 grid items-center gap-8 md:grid-cols-[1.2fr_1fr]">
           <div>
-            <h2 className="font-v2-display text-[clamp(1.8rem,4.6vw,3.3rem)] font-black uppercase leading-[.9] text-v2-ink">
-              <span data-reveal="mask" className="v2-mask"><span>Terima kasih</span></span>
-              <span data-reveal="mask" className="v2-mask"><span className="text-v2-coral">sudah mampir.</span></span>
+            <h2 className="font-v2-display text-[clamp(2.2rem,4.8vw,3.8rem)] font-black uppercase leading-[.92] text-v2-ink">
+              <span className="block"><Words text="Terima kasih" /></span>
+              <span className="block"><Words text="sudah mampir." accent /></span>
             </h2>
-            <p className="mt-5 max-w-lg leading-relaxed text-v2-muted">
+            <p data-step="1" className="mt-5 max-w-lg leading-relaxed text-v2-muted">
               Salam kenal, saya Irsyad — terbuka untuk kolaborasi, kerja, atau
               sekadar ngobrol teknis.
             </p>
             <p className="mt-4 font-v2-mono text-[11px] italic text-v2-muted">
               &ldquo;{profile.philosophy}&rdquo;
             </p>
-            <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
+            <div data-step="2" className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
               <a
                 data-magnetic
                 href={`mailto:${profile.contacts.email}?subject=Halo%20dari%20portofolio`}
@@ -45,7 +44,7 @@ export default function ContactBanner() {
               <CopyButton email={profile.contacts.email} />
             </div>
           </div>
-          <div data-reveal="rise" className="relative flex flex-col items-center">
+          <div data-reveal="section" data-step="2" className="relative flex flex-col items-center">
             <span className="mb-4 inline-flex items-center gap-2 rounded-full border border-v2-hairline px-4 py-2 font-v2-mono text-[11px] uppercase text-v2-muted">
               Open for collaboration
             </span>
@@ -74,6 +73,6 @@ export default function ContactBanner() {
           </div>
         </div>
       </div>
-    </section>
+    </CineSection>
   );
 }
