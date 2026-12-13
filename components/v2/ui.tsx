@@ -1,6 +1,6 @@
 export function Eyebrow({ index, label, className = "" }: { index: string; label: string; className?: string }) {
     return (
-        <p className={`font-v2-mono text-xs uppercase tracking-[.2em] text-v2-sun ${className}`}>
+        <p data-scramble className={`font-v2-mono text-xs uppercase tracking-[.2em] text-v2-sun ${className}`}>
             {index} / {label}
         </p>
     );

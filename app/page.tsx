@@ -1,24 +1,25 @@
-import { existsSync } from "node:fs";
-import { join } from "node:path";
 import profile from "@/content/profile";
-import { getExpertiseGroups, getWorks } from "@/lib/v2/data";
+import { getExpertiseGroups, getWorksSplit } from "@/lib/v2/data";
 import V2Hero from "@/components/v2/Hero";
-import WorksReel from "@/components/v2/WorksReel";
+import WorksSection from "@/components/v2/WorksSection";
 import StackSection from "@/components/v2/StackSection";
 import AboutSection from "@/components/v2/AboutSection";
 import ContactBanner from "@/components/v2/ContactBanner";
+import MarqueeBand from "@/components/v2/MarqueeBand";
+import MotionRuntime from "@/components/v2/motion/MotionRuntime";
 
 export default function V2Page() {
-    const works = getWorks();
-    // file-based screenshot contract (Task 9 capture): public/images/v2/work-{i}.jpeg
-    const shots = works.map((_, i) => (existsSync(join("public", "images", "v2", `work-${i}.jpeg`)) ? `/images/v2/work-${i}.jpeg` : null));
+    const { featured, rest } = getWorksSplit();
     return (
-        <main>
+        <main id="konten">
             <V2Hero />
-            <WorksReel works={works} shots={shots} />
+            <MarqueeBand />
+            <WorksSection featured={featured} rest={rest} />
             <StackSection groups={getExpertiseGroups()} />
             <AboutSection profile={profile} />
             <ContactBanner />
+            {/* di segmen page (bukan layout): efeknya jalan setelah SELURUH konten page ter-hydrate */}
+            <MotionRuntime />
         </main>
     );
 }

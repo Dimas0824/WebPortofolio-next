@@ -159,14 +159,8 @@
     scroll-behavior: auto;
   }
 
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-  }
-
+  /* blanket `* { animation-duration: .01ms !important }` dihapus: ia ikut mematikan versi reduced-motion yang
+     sengaja dibuat lembut (opacity-only) di sistem motion v2 di bawah. Tiap animasi kini punya jalur reduce sendiri. */
   .animate-marquee {
     animation: none !important;
     transform: none !important;
@@ -184,6 +178,7 @@
   --color-v2-deep: #1b3d4a;
   --color-v2-raised: #1f4857;
   --color-v2-active: #2a5c6d;
+  --color-v2-surface: #1f4857; /* dipakai Hero badge & hover baris Stack tapi dulu tak terdefinisi (kelasnya mati) */
   --color-v2-ink: #ecefdc;
   --color-v2-muted: #9db6bc;
   --color-v2-hairline: rgba(236, 239, 220, 0.14);
@@ -261,10 +256,8 @@
   display: none;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .v2-float {
-    animation: none;
-  }
+[data-rm] .v2-float {
+  animation: none;
 }
 
 /* ─── v2 revisi (addendum 2026-09-12) ─── */
@@ -306,94 +299,637 @@
 }
 /* semua layer alpha<=.12 dalam rentang canvas #14303B -8%..+9% luminance → lipatan silk almost-imperceptible (Rev1) */
 .v2-root {
-  --v2-zoom: 1.2; /* hover zoom scale */
   --v2-hero-avatar-w: 300px; /* desktop hero maskot wrap (tinggi ikut rasio foto 142x400) — ganti angka saja */
 }
-.v2-hcard {
-  position: relative;
-  transition:
-    transform 0.3s ease,
-    box-shadow 0.3s ease;
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   v2 MOTION SYSTEM v2 (2026-12-13) — "WebGL Depth"
+   Panggung: latar silk WebGL (SilkField) + maskot 2.5D (MaskotDepth); WORKS
+   ringkas (3 unggulan + daftar). Intro hero = iris sinematik lalu wordmark dirakit
+   STOP-MOTION 10fps dengan tempo yang bisa diikuti mata.
+
+   Atribut di <html> (dipasang skrip pra-paint di layout.tsx):
+     data-motion="on"  gate; tanpa ini semua konten tampil statis (JS mati = aman)
+     data-rm           mode gerak-dikurangi (prefers-reduced-motion, kecuali ?motion=full)
+     data-intro="seen" intro panjang sudah ditonton di sesi ini -> versi singkat
+   KNOB: --sm-frame (tempo stop-motion), --intro (jeda sebelum wordmark mulai).
+   ═══════════════════════════════════════════════════════════════════════════ */
+@property --iris {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
 }
-.v2-hcard:hover,
-.v2-hcard:focus-visible {
-  transform: translateY(-24px) scale(var(--v2-zoom));
-  box-shadow: 0 28px 56px rgba(0, 0, 0, 0.38);
-  z-index: 10;
+.v2-root {
+  --sm-frame: 100ms; /* 1 frame @10fps */
+  --intro: 1.15s; /* kunjungan pertama: tunggu iris terbuka */
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out-quint: cubic-bezier(0.83, 0, 0.17, 1);
+  isolation: isolate; /* kanvas WebGL z:-1 dilukis di atas bg root tapi di bawah konten */
 }
-.v2-lockbar {
-  position: absolute;
-  top: -0.09em;
-  right: -0.015em;
-  left: -0.015em;
-  height: 0.115em;
-  background: currentColor;
-  border-radius: 0.03em;
-  pointer-events: none;
+[data-intro="seen"] .v2-root {
+  --intro: 0.2s;
 }
-.v2-reveal {
-  opacity: 0;
-  transform: translateY(10px);
-  transition:
-    opacity 0.3s ease 0.04s,
-    transform 0.3s ease 0.04s;
-  pointer-events: none;
-}
-.v2-hcard:hover .v2-reveal,
-.v2-hcard:focus-visible .v2-reveal {
-  opacity: 1;
-  transform: translateY(0);
-  pointer-events: auto;
-}
-@keyframes v2-shine {
-  0% {
-    background-position: -140% 0;
-  }
-  100% {
-    background-position: 240% 0;
-  }
-}
-.v2-shine {
-  background-image: linear-gradient(
-    100deg,
-    transparent 40%,
-    rgba(255, 255, 255, 0.42) 50%,
-    transparent 60%
-  );
-  background-size: 220% 100%;
-}
-.v2-hcard:hover .v2-shine,
-.v2-hcard:focus-within .v2-shine {
-  animation: v2-shine 1.6s linear infinite;
-}
-@media (prefers-reduced-motion: reduce) {
-  .v2-hcard:hover,
-  .v2-hcard:focus-visible {
-    transform: translateY(-24px) scale(var(--v2-zoom));
-    transition-duration: 0s;
-  }
-  .v2-shine {
-    animation: none;
-    background-image: none;
-  }
-  .v2-reveal {
-    transition: opacity 0.01ms;
-    transform: none;
-  }
-}
-/* label nested dlm .v2-stackrow (bukan sibling radio) => peer-* tak nyala; aturan ini pengganti peer-checked/focus */
-#stk-0:checked ~ .v2-stackrow label[for="stk-0"],
-#stk-1:checked ~ .v2-stackrow label[for="stk-1"],
-#stk-2:checked ~ .v2-stackrow label[for="stk-2"],
-#stk-3:checked ~ .v2-stackrow label[for="stk-3"] {
-  border-color: var(--color-v2-coral);
+
+/* skip link */
+.v2-skip {
+  position: fixed;
+  left: 1rem;
+  top: -4rem;
+  z-index: 100;
+  padding: 0.6rem 1rem;
   background: var(--color-v2-coral);
   color: var(--color-v2-canvas);
+  font-family: var(--font-v2-mono);
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
 }
-#stk-0:focus-visible ~ .v2-stackrow label[for="stk-0"],
-#stk-1:focus-visible ~ .v2-stackrow label[for="stk-1"],
-#stk-2:focus-visible ~ .v2-stackrow label[for="stk-2"],
-#stk-3:focus-visible ~ .v2-stackrow label[for="stk-3"] {
-  outline: 2px solid var(--color-v2-sun);
-  outline-offset: 2px;
+.v2-skip:focus-visible {
+  top: 1rem;
+}
+
+/* ── 0. Kanvas WebGL ── */
+.v2-gl-bg {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity 1.4s ease;
+  pointer-events: none;
+}
+.v2-gl-bg[data-ready] {
+  opacity: 1;
+}
+
+/* ── 1. INTRO: veil + iris (CSS murni; JS hanya untuk skip) ── */
+.v2-veil {
+  display: none;
+}
+[data-motion="on"]:not([data-intro="seen"]) .v2-veil {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  background: radial-gradient(
+    circle at 50% 52%,
+    transparent var(--iris),
+    var(--color-v2-coral) var(--iris),
+    var(--color-v2-coral) calc(var(--iris) + 3px),
+    #061317 calc(var(--iris) + 4px)
+  );
+  animation: v2-iris 1.25s var(--ease-in-out-quint) 1s both;
+}
+@keyframes v2-iris {
+  0% { --iris: 0px; visibility: visible; }
+  99% { --iris: 150vmax; visibility: visible; }
+  100% { --iris: 150vmax; visibility: hidden; }
+}
+.v2-veil-core {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.1rem;
+}
+[data-motion="on"] .v2-veil-core {
+  animation: v2-veil-core-out 0.35s ease 0.85s both;
+}
+@keyframes v2-veil-core-out {
+  to { opacity: 0; transform: scale(0.92); }
+}
+[data-motion="on"] .v2-veil-stamp {
+  animation: v2-stamp calc(var(--sm-frame) * 4) steps(1, end) 0.1s both;
+}
+@keyframes v2-stamp {
+  0% { opacity: 0; transform: scale(2.2) rotate(-14deg); }
+  25% { opacity: 1; transform: scale(0.82) rotate(5deg); }
+  50% { transform: scale(1.08) rotate(-2deg); }
+  75% { transform: scale(0.98) rotate(0.6deg); }
+  100% { opacity: 1; transform: none; }
+}
+[data-motion="on"] .v2-veil-line {
+  animation: v2-type 0.55s steps(24, end) 0.35s both;
+}
+@keyframes v2-type {
+  from { clip-path: inset(0 100% 0 0); }
+  to { clip-path: inset(0 0 0 0); }
+}
+[data-intro="skip"] .v2-veil {
+  animation: v2-veil-skip 0.3s ease both !important;
+  pointer-events: none;
+}
+@keyframes v2-veil-skip {
+  to { opacity: 0; visibility: hidden; }
+}
+
+/* ── 2. HERO: wordmark dirakit potong-per-potong (cut-paper stop-motion, 10fps) ── */
+.v2-sm-piece {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+[data-motion="on"] .v2-sm-piece {
+  animation: v2-sm-drop calc(var(--sm-frame) * 6) steps(1, end) both;
+  animation-delay: calc(var(--intro) + var(--sm-frame) * 2 * var(--i, 0));
+}
+@keyframes v2-sm-drop {
+  0% { opacity: 0; transform: translateY(-46%) rotate(-12deg) scale(1.1); }
+  16.66% { opacity: 1; transform: translateY(-24%) rotate(8deg) scale(1.05); }
+  33.33% { transform: translateY(4%) rotate(-4deg) scale(1.06, 0.86); }
+  50% { transform: translateY(-5%) rotate(2deg) scale(0.97, 1.05); }
+  66.66% { transform: translateY(1%) rotate(-1deg) scale(1.01, 0.98); }
+  83.33% { transform: rotate(0.4deg); }
+  100% { opacity: 1; transform: none; }
+}
+
+/* maskot: fokus-tarik (blur->tajam) lalu squash-pop stop-motion, lalu melayang halus.
+   Tanpa opacity:0 -> gambar tetap kandidat LCP yang dipaint seketika. */
+.v2-hero-maskot {
+  transform-origin: 50% 100%;
+  animation: v2-float 6s ease-in-out infinite;
+}
+[data-motion="on"] .v2-hero-maskot {
+  animation:
+    v2-sm-pop calc(var(--sm-frame) * 6) steps(1, end) calc(var(--intro) + 1.35s) both,
+    v2-float 6s ease-in-out calc(var(--intro) + 2s) infinite;
+}
+[data-motion="on"] .v2-focus {
+  animation: v2-focus 1.5s var(--ease-out-expo) calc(var(--intro) - 0.15s) both;
+}
+@keyframes v2-focus {
+  from { filter: blur(22px) brightness(0.55); transform: scale(1.07); }
+  to { filter: blur(0) brightness(1); transform: none; }
+}
+@keyframes v2-sm-pop {
+  0% { scale: 0.93 1.08; rotate: -2deg; }
+  16.66% { scale: 1.07 0.92; rotate: 1.4deg; }
+  33.33% { scale: 0.97 1.04; rotate: -1deg; }
+  50% { scale: 1.02 0.98; rotate: 0.5deg; }
+  66.66% { scale: 0.995 1.01; rotate: 0deg; }
+  100% { scale: 1 1; rotate: 0deg; }
+}
+/* kanvas maskot menggantikan <img> setelah frame pertama siap */
+.v2-maskot-gl {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity 0.5s ease;
+  pointer-events: none;
+}
+[data-gl] > .v2-maskot-gl {
+  opacity: 1;
+}
+[data-gl] > img {
+  opacity: 0;
+  transition: opacity 0.5s ease;
+}
+
+[data-motion="on"] .v2-sm-type {
+  animation: v2-sm-type calc(var(--sm-frame) * 11) steps(11, end) both calc(var(--intro) - 0.1s);
+}
+@keyframes v2-sm-type {
+  from { clip-path: inset(0 100% 0 0); }
+  to { clip-path: inset(0 0 0 0); }
+}
+[data-motion="on"] .v2-sm-cta {
+  animation: v2-sm-cta calc(var(--sm-frame) * 4) steps(1, end) backwards; /* backwards: hover tetap hidup */
+  animation-delay: calc(var(--intro) + 2.2s + var(--sm-frame) * 2 * var(--i, 0));
+}
+@keyframes v2-sm-cta {
+  0% { opacity: 0; transform: translateY(40%) rotate(-5deg); }
+  25% { opacity: 1; transform: translateY(-12%) rotate(3deg); }
+  50% { transform: translateY(4%) rotate(-1deg); }
+  75% { transform: rotate(0.5deg); }
+  100% { opacity: 1; transform: none; }
+}
+[data-motion="on"] .v2-cue {
+  animation: v2-fade 0.8s ease calc(var(--intro) + 2.8s) backwards;
+}
+.v2-cue-line {
+  display: block;
+  width: 1px;
+  height: 44px;
+  background: linear-gradient(to bottom, transparent, var(--color-v2-ink));
+  transform-origin: 50% 0;
+  animation: v2-cue 2.2s var(--ease-in-out-quint) infinite;
+}
+@keyframes v2-cue {
+  0% { transform: scaleY(0); opacity: 1; }
+  55% { transform: scaleY(1); opacity: 1; }
+  100% { transform: scaleY(1) translateY(30%); opacity: 0; }
+}
+
+/* parallax kedalaman mengikuti pointer (--px/--py ∈ [-1,1], di-lerp MotionRuntime) */
+.v2-par {
+  translate: calc(var(--px, 0) * var(--depth, 0) * 1px) calc(var(--py, 0) * var(--depth, 0) * 0.6px);
+}
+
+/* ── 3. Scroll-driven (progressive enhancement) ── */
+.v2-progress {
+  display: none;
+}
+@supports (animation-timeline: scroll()) {
+  html:not([data-rm]) .v2-progress {
+    display: block;
+    position: absolute;
+    inset: auto 0 -1px 0;
+    height: 2px;
+    background: var(--color-v2-coral);
+    transform-origin: 0 50%;
+    animation: v2-progress linear both;
+    animation-timeline: scroll(root);
+  }
+  html:not([data-rm]) .v2-split-l,
+  html:not([data-rm]) .v2-split-r,
+  html:not([data-rm]) .v2-split-fade {
+    animation: v2-split-l linear both;
+    animation-timeline: scroll(root);
+    animation-range: 0 85vh;
+  }
+  html:not([data-rm]) .v2-split-r {
+    animation-name: v2-split-r;
+  }
+  html:not([data-rm]) .v2-split-fade {
+    animation-name: v2-split-fade;
+  }
+  /* ABOUT: kata menyala satu-satu saat paragraf digulir */
+  .v2-words {
+    view-timeline-name: --v2-words;
+  }
+  html:not([data-rm]) .v2-words > span {
+    animation: v2-word linear both;
+    animation-timeline: --v2-words;
+    animation-range: cover var(--w0) cover var(--w1);
+  }
+}
+@keyframes v2-progress {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+@keyframes v2-split-l {
+  to { transform: translateX(-14vw); opacity: 0.1; }
+}
+@keyframes v2-split-r {
+  to { transform: translateX(14vw); opacity: 0.1; }
+}
+@keyframes v2-split-fade {
+  to { transform: translateY(-6vh); opacity: 0; }
+}
+@keyframes v2-word {
+  from { opacity: 0.16; }
+  to { opacity: 1; }
+}
+
+/* ── 4. Reveal saat masuk viewport (MotionRuntime menandai [data-inview]) ── */
+[data-motion="on"] [data-reveal="rise"]:not([data-inview]) {
+  opacity: 0;
+}
+[data-motion="on"] [data-reveal="rise"][data-inview] {
+  animation: v2-rise 0.9s var(--ease-out-expo) backwards;
+  animation-delay: var(--rd, 0ms);
+}
+@keyframes v2-rise {
+  from { opacity: 0; transform: translateY(40px); filter: blur(6px); }
+  to { opacity: 1; transform: none; filter: blur(0); }
+}
+.v2-mask {
+  display: block;
+  overflow: hidden;
+  padding-bottom: 0.08em;
+  margin-bottom: -0.08em;
+}
+.v2-mask > span {
+  display: inline-block;
+}
+[data-motion="on"] .v2-mask:not([data-inview]) > span {
+  transform: translateY(110%);
+}
+[data-motion="on"] .v2-mask[data-inview] > span {
+  animation: v2-mask-up 1s var(--ease-out-expo) backwards;
+  animation-delay: var(--rd, 0ms);
+}
+@keyframes v2-mask-up {
+  from { transform: translateY(110%) rotate(3deg); }
+  to { transform: none; }
+}
+
+/* ── 5. Marquee band ── */
+.v2-band {
+  position: relative;
+  padding-block: 2.25rem;
+  overflow: hidden;
+}
+.v2-band-row {
+  display: flex;
+  width: 112vw;
+  margin-left: -6vw;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.v2-band-row + .v2-band-row {
+  margin-top: -0.35rem;
+}
+.v2-band-coral {
+  background: var(--color-v2-coral);
+  color: var(--color-v2-canvas);
+  rotate: -2.2deg;
+  position: relative;
+  z-index: 1;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+}
+.v2-band-outline {
+  background: var(--color-v2-deep);
+  color: transparent;
+  -webkit-text-stroke: 1.2px var(--color-v2-ink);
+  rotate: 1.4deg;
+}
+.v2-band-track {
+  display: flex;
+  flex-shrink: 0;
+  animation: v2-marquee 38s linear infinite;
+}
+.v2-band-outline .v2-band-track {
+  animation-direction: reverse;
+  animation-duration: 46s;
+}
+.v2-band:not([data-inview]) .v2-band-track {
+  animation-play-state: paused;
+}
+@keyframes v2-marquee {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+
+/* ── 6. WORKS: 3 unggulan + daftar ringkas (<details> native) ── */
+.v2-feat {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 16px;
+  background:
+    linear-gradient(to bottom, rgba(236, 239, 220, 0.06), transparent 40%),
+    var(--color-v2-raised);
+  box-shadow:
+    0 1px 0 rgba(236, 239, 220, 0.12) inset,
+    0 24px 48px -16px rgba(2, 10, 13, 0.6);
+  text-decoration: none;
+  transition:
+    translate 0.5s var(--ease-out-expo),
+    box-shadow 0.5s var(--ease-out-expo);
+}
+.v2-feat:hover,
+.v2-feat:focus-visible {
+  translate: 0 -8px;
+  box-shadow:
+    0 1px 0 rgba(236, 239, 220, 0.16) inset,
+    0 34px 60px -16px rgba(2, 10, 13, 0.75),
+    0 0 0 1px rgba(255, 96, 54, 0.6);
+}
+.v2-feat-cover {
+  position: relative;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  background: var(--color-v2-deep);
+}
+.v2-feat-cover svg,
+.v2-row-thumb svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.v2-feat-cover > svg {
+  transition: scale 0.8s var(--ease-out-expo);
+}
+.v2-feat:hover .v2-feat-cover > svg {
+  scale: 1.05;
+}
+.v2-feat-desc {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+/* cover hanya bergerak saat terlihat / di-hover (hemat GPU) */
+.v2-cov-anim {
+  animation-play-state: paused !important;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+[data-inview] .v2-cov-anim,
+.v2-row:hover .v2-cov-anim {
+  animation-play-state: running !important;
+}
+
+.v2-more > summary {
+  list-style: none;
+  cursor: pointer;
+}
+.v2-more > summary::-webkit-details-marker {
+  display: none;
+}
+.v2-more[open] .v2-more-chev {
+  rotate: 180deg;
+}
+.v2-more-chev {
+  transition: rotate 0.4s var(--ease-out-expo);
+}
+.v2-more[open] .v2-more-label-closed,
+.v2-more:not([open]) .v2-more-label-open {
+  display: none;
+}
+.v2-more[open] li {
+  animation: v2-li-in 0.55s var(--ease-out-expo) backwards;
+  animation-delay: calc(var(--i, 0) * 35ms);
+}
+@keyframes v2-li-in {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: none; }
+}
+.v2-row {
+  transition:
+    background-color 0.3s ease,
+    padding 0.4s var(--ease-out-expo);
+}
+.v2-row:hover,
+.v2-row:focus-visible {
+  background: rgba(236, 239, 220, 0.04);
+  padding-left: 0.75rem;
+}
+.v2-row-thumb {
+  position: relative;
+  overflow: hidden;
+  border-radius: 6px;
+  aspect-ratio: 4 / 3;
+  background: var(--color-v2-deep);
+}
+.v2-row-arrow {
+  transition:
+    translate 0.4s var(--ease-out-expo),
+    color 0.3s ease;
+}
+.v2-row:hover .v2-row-arrow {
+  translate: 4px -4px;
+  color: var(--color-v2-coral);
+}
+
+/* ── 7. STACK: baris tipografi ── */
+.v2-stk-item {
+  transition: color 0.25s ease;
+}
+.v2-stk-item:hover {
+  color: var(--color-v2-coral);
+}
+
+/* keyframe cover art generatif */
+@keyframes v2-cov-wave {
+  to { transform: translateX(-50%); }
+}
+@keyframes v2-cov-draw {
+  from { stroke-dashoffset: var(--len, 600); }
+  to { stroke-dashoffset: 0; }
+}
+@keyframes v2-cov-pulse {
+  0%, 100% { opacity: 0.35; transform: scale(0.85); }
+  50% { opacity: 1; transform: scale(1.15); }
+}
+@keyframes v2-cov-ping {
+  from { opacity: 0.9; transform: scale(0.2); }
+  to { opacity: 0; transform: scale(1.6); }
+}
+@keyframes v2-cov-print {
+  from { transform: translateY(-38%); }
+  to { transform: translateY(0); }
+}
+@keyframes v2-cov-scan {
+  from { transform: translateY(0); }
+  to { transform: translateY(190px); }
+}
+@keyframes v2-cov-grow {
+  0%, 100% { transform: scaleX(0.78); }
+  50% { transform: scaleX(1); }
+}
+@keyframes v2-cov-blink {
+  0%, 60% { opacity: 1; }
+  61%, 100% { opacity: 0.15; }
+}
+/* ── 8. ABOUT ID card: tilt 3D + hologram + scanline ── */
+.v2-tilt {
+  perspective: 900px;
+}
+.v2-tilt-card {
+  transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transform-style: preserve-3d;
+  transition: transform 0.6s var(--ease-out-expo);
+}
+.v2-tilt[data-active] .v2-tilt-card {
+  transition-duration: 0.12s;
+}
+.v2-holo {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.4s ease;
+  mix-blend-mode: color-dodge;
+  background:
+    radial-gradient(circle at var(--mx, 50%) var(--my, 50%), rgba(251, 192, 45, 0.28), transparent 42%),
+    linear-gradient(115deg, transparent 30%, rgba(122, 220, 230, 0.16) 45%, rgba(255, 96, 54, 0.14) 55%, transparent 70%);
+  background-size: 100% 100%, 220% 220%;
+  background-position: 0 0, var(--mx, 50%) var(--my, 50%);
+}
+.v2-tilt[data-active] .v2-holo {
+  opacity: 1;
+}
+.v2-scan {
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  height: 32%;
+  z-index: 15;
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(to bottom, transparent, rgba(251, 192, 45, 0.14) 85%, rgba(251, 192, 45, 0.55) 99%, transparent);
+}
+[data-inview] .v2-scan {
+  animation: v2-scan 1.6s var(--ease-out-expo) 0.3s both;
+}
+@keyframes v2-scan {
+  0% { opacity: 1; transform: translateY(-100%); }
+  85% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(320%); }
+}
+
+/* ── 9. KONTAK: maskot melambai stop-motion + tombol magnetis ── */
+.v2-sm-wave {
+  display: inline-block;
+  transform-origin: 50% 100%;
+}
+[data-inview] .v2-sm-wave {
+  animation: v2-sm-wave calc(var(--sm-frame) * 8) steps(1, end) 0.4s both;
+}
+@keyframes v2-sm-wave {
+  0% { rotate: 0deg; }
+  12.5% { rotate: -8deg; }
+  25% { rotate: 7deg; }
+  37.5% { rotate: -5deg; }
+  50% { rotate: 4deg; }
+  62.5% { rotate: -2deg; }
+  75% { rotate: 1deg; }
+  100% { rotate: 0deg; }
+}
+[data-magnetic] {
+  translate: var(--mgx, 0px) var(--mgy, 0px);
+  transition: translate 0.5s var(--ease-out-expo);
+}
+
+/* ═══ Mode gerak-dikurangi: tanpa gerak spasial, tetap hidup lewat opacity ═══ */
+[data-rm] .v2-veil {
+  animation: v2-veil-skip 0.5s ease 0.7s both !important;
+  background: #061317 !important;
+}
+[data-rm][data-motion="on"] .v2-sm-piece,
+[data-rm][data-motion="on"] .v2-sm-cta {
+  animation-name: v2-sm-appear;
+}
+[data-rm] .v2-hero-maskot,
+[data-rm][data-motion="on"] .v2-hero-maskot,
+[data-rm][data-motion="on"] .v2-focus {
+  animation: none;
+}
+[data-rm][data-motion="on"] [data-reveal="rise"][data-inview],
+[data-rm][data-motion="on"] .v2-mask[data-inview] > span {
+  animation-name: v2-fade;
+}
+[data-rm][data-motion="on"] .v2-mask:not([data-inview]) > span {
+  transform: none;
+  opacity: 0;
+}
+[data-rm] .v2-band-track,
+[data-rm] .v2-cue-line,
+[data-rm] [data-inview] .v2-sm-wave,
+[data-rm] .v2-more[open] li,
+[data-rm] .v2-cov-anim {
+  animation: none !important;
+}
+[data-rm] .v2-tilt-card {
+  transform: none;
+}
+[data-rm] .v2-par,
+[data-rm] [data-magnetic] {
+  translate: none;
+}
+@keyframes v2-sm-appear {
+  0% { opacity: 0; }
+  20%, 100% { opacity: 1; }
+}
+@keyframes v2-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }

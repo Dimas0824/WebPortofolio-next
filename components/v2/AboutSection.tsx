@@ -1,21 +1,26 @@
+import type React from "react";
 import type { Profile } from "@/content/types";
+import TiltCard from "./motion/TiltCard";
+
+const ABOUT =
+  "Panggil aja Samid — masih undergraduate di Informatics Engineering, tapi kerjaan di atas tadi udah cukup jujur soal apa yang saya suka: bikin sesuatu yang tadinya ribet jadi simpel dan otomatis. Kalau ada yang menarik dari situ, atau cuma mau ngobrol, tinggal geser ke bawah.";
 
 export default function AboutSection({ profile }: { profile: Profile }) {
   return (
     <section id="about" className="py-24">
       <div className="mx-auto max-w-[1180px] px-4 md:px-6">
         <div className="mb-10">
-          <p className="font-v2-mono text-xs uppercase tracking-[.2em] text-v2-sun">
+          <p data-scramble className="font-v2-mono text-xs uppercase tracking-[.2em] text-v2-sun">
             03 / ABOUT
           </p>
-          <h2 className="mt-3 font-v2-display text-5xl font-bold uppercase md:text-6xl text-v2-ink">
-            Siapa Saya?
+          <h2 data-reveal="mask" className="v2-mask mt-3 font-v2-display text-5xl font-bold uppercase md:text-6xl text-v2-ink">
+            <span>Siapa Saya?</span>
           </h2>
         </div>
 
-        <div className="grid gap-8 rounded-[24px] bg-v2-raised p-6 md:grid-cols-[40%_1fr] md:p-10">
+        <div data-reveal="rise" className="grid gap-8 rounded-[24px] bg-v2-raised p-6 md:grid-cols-[40%_1fr] md:p-10">
           {/* LEFT: Futuristic IT Developer ID Card with Cybernetic Ornaments */}
-          <div className="relative">
+          <TiltCard className="relative">
             <span
               aria-hidden="true"
               className="absolute -left-0.5 -top-3 z-10 bg-v2-deep font-v2-mono text-[10px] uppercase tracking-[.2em] text-v2-sun"
@@ -23,7 +28,9 @@ export default function AboutSection({ profile }: { profile: Profile }) {
               ID.SYS
             </span>
 
-            <div className="relative flex aspect-[4/5] w-full flex-col justify-between rounded-[16px] border border-v2-hairline bg-v2-canvas/75 p-6 md:p-7 shadow-lg overflow-hidden backdrop-blur-md">
+            <div className="v2-tilt-card relative flex aspect-[4/5] w-full flex-col justify-between rounded-[16px] border border-v2-hairline bg-v2-canvas/75 p-6 md:p-7 shadow-lg overflow-hidden backdrop-blur-md">
+              <span aria-hidden="true" className="v2-holo" />
+              <span aria-hidden="true" className="v2-scan" />
               {/* Futuristic Circuit & Grid Background Ornament */}
               <div
                 aria-hidden="true"
@@ -175,16 +182,16 @@ export default function AboutSection({ profile }: { profile: Profile }) {
                 </div>
               </div>
             </div>
-          </div>
+          </TiltCard>
 
           {/* RIGHT: Restored Exactly to Original */}
           <div className="flex flex-col justify-center">
-            <p className="mt-1 max-w-xl leading-relaxed text-v2-muted">
-              Panggil aja Samid — masih undergraduate di Informatics
-              Engineering, tapi kerjaan di atas tadi udah cukup jujur soal apa
-              yang saya suka: bikin sesuatu yang tadinya ribet jadi simpel dan
-              otomatis. Kalau ada yang menarik dari situ, atau cuma mau ngobrol,
-              tinggal geser ke bawah.
+            <p className="v2-words mt-1 max-w-xl text-lg leading-relaxed text-v2-ink md:text-xl">
+              {ABOUT.split(" ").map((w, i, all) => (
+                <span key={i} style={{ "--w0": `${18 + (i / all.length) * 42}%`, "--w1": `${24 + (i / all.length) * 42}%` } as React.CSSProperties}>
+                  {w}{" "}
+                </span>
+              ))}
             </p>
             <hr
               className="my-6 h-px w-10 border-0 bg-v2-hairline"

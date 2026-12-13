@@ -1,5 +1,13 @@
 import React from "react";
 
+/** height/color: untuk renderer non-CSS (OG image/satori) yang butuh ukuran & warna eksplisit */
+type WordmarkProps = { className?: string; animate?: boolean; height?: number; color?: string };
+const box = (vbW: number, height?: number, color?: string) =>
+  height ? { height, width: Math.round((height * vbW) / 200), style: color ? { color } : undefined } : {};
+/** stop-motion: tiap potongan huruf = 1 "kertas" dengan urutan --i (lihat .v2-sm-piece di globals.css) */
+const piece = (animate: boolean | undefined, i: number) =>
+  animate ? { className: "v2-sm-piece", style: { "--i": i } as React.CSSProperties } : {};
+
 /**
  * Bespoke Art Deco Typography Wordmarks ("IRSYAD" & "DIMAS")
  * Engineered directly to user specifications and reference rules:
@@ -10,7 +18,8 @@ import React from "react";
  * - Condensed, architectural, abstract Art Deco display typography
  */
 
-export function HeroWordmarkIrsyad({ className = "" }: { className?: string }) {
+export function HeroWordmarkIrsyad({ className = "", animate, height, color }: WordmarkProps) {
+  const p = (i: number) => piece(animate, i);
   // Total ViewBox: 320 x 200
   // BESAR-KECIL ART DECO DISPLAY (No ceiling bars, no underlines, clean baseline):
   // - I (BESAR, 0..200, sharp 90°)
@@ -25,14 +34,16 @@ export function HeroWordmarkIrsyad({ className = "" }: { className?: string }) {
       fill="currentColor"
       aria-hidden="true"
       className={`h-full w-auto select-none ${className}`}
+      {...box(320, height, color)}
     >
       {/* I (BESAR): [0, 20] Sharp 90-degree vertical pillar */}
-      <rect x="0" y="0" width="20" height="200" />
+      <rect {...p(8)} x="0" y="0" width="20" height="200" />
 
       {/* R (BESAR): [32, 88] Clean Art Deco R */}
-      <rect x="32" y="0" width="20" height="200" />
+      <rect {...p(7)} x="32" y="0" width="20" height="200" />
       {/* R Bowl */}
       <path
+        {...p(6)}
         fillRule="evenodd"
         d="
           M 52 0 H 70 A 18 18 0 0 1 88 18 V 56 A 18 18 0 0 1 70 74 H 52 Z
@@ -40,10 +51,11 @@ export function HeroWordmarkIrsyad({ className = "" }: { className?: string }) {
         "
       />
       {/* R Leg: sweeps gracefully outward to baseline */}
-      <path d="M 60 74 Q 66 120 86 200 H 65 Q 52 130 52 74 Z" />
+      <path {...p(5)} d="M 60 74 Q 66 120 86 200 H 65 Q 52 130 52 74 Z" />
 
       {/* S (KECIL): [98, 144] Flat cut terminals, smooth stadium bends */}
       <path
+        {...p(4)}
         d="
           M 144 86
           H 116
@@ -63,6 +75,7 @@ export function HeroWordmarkIrsyad({ className = "" }: { className?: string }) {
 
       {/* Y (BESAR): [152, 208] Beautiful Art Deco Open V-Fork */}
       <path
+        {...p(3)}
         fillRule="evenodd"
         d="
           M 152 0
@@ -80,6 +93,7 @@ export function HeroWordmarkIrsyad({ className = "" }: { className?: string }) {
 
       {/* A (KECIL): [218, 262] Flush on baseline, no underline */}
       <path
+        {...p(2)}
         fillRule="evenodd"
         d="
           M 218 200 V 94 A 18 18 0 0 1 236 76 H 244 A 18 18 0 0 1 262 94 V 200 H 244 V 146 H 236 V 200 H 218 Z
@@ -88,8 +102,9 @@ export function HeroWordmarkIrsyad({ className = "" }: { className?: string }) {
       />
 
       {/* D (BESAR): [272, 316] Clean Art Deco D, no underline */}
-      <rect x="272" y="0" width="20" height="200" />
+      <rect {...p(1)} x="272" y="0" width="20" height="200" />
       <path
+        {...p(0)}
         fillRule="evenodd"
         d="
           M 292 0 H 300 A 16 16 0 0 1 316 16 V 184 A 16 16 0 0 1 300 200 H 292 Z
@@ -100,7 +115,8 @@ export function HeroWordmarkIrsyad({ className = "" }: { className?: string }) {
   );
 }
 
-export function HeroWordmarkDimas({ className = "" }: { className?: string }) {
+export function HeroWordmarkDimas({ className = "", animate, height, color }: WordmarkProps) {
+  const p = (i: number) => piece(animate, i);
   // Total ViewBox: 272 x 200 (Clean baseline, no underlines, S unclipped)
   // BESAR-KECIL ART DECO DISPLAY:
   // - D (BESAR, 0..200)
@@ -114,10 +130,12 @@ export function HeroWordmarkDimas({ className = "" }: { className?: string }) {
       fill="currentColor"
       aria-hidden="true"
       className={`h-full w-auto select-none ${className}`}
+      {...box(272, height, color)}
     >
       {/* D (BESAR): [0, 44] Clean Art Deco D, no underline */}
-      <rect x="0" y="0" width="20" height="200" />
+      <rect {...p(0)} x="0" y="0" width="20" height="200" />
       <path
+        {...p(1)}
         fillRule="evenodd"
         d="
           M 20 0 H 28 A 16 16 0 0 1 44 16 V 184 A 16 16 0 0 1 28 200 H 20 Z
@@ -126,15 +144,16 @@ export function HeroWordmarkDimas({ className = "" }: { className?: string }) {
       />
 
       {/* I (KECIL): [56, 76] Flush on baseline, no underline */}
-      <rect x="56" y="76" width="20" height="124" />
+      <rect {...p(2)} x="56" y="76" width="20" height="124" />
 
       {/* M (BESAR): [86, 148] Clean Art Deco M, no underline */}
-      <rect x="86" y="0" width="18" height="200" />
-      <rect x="130" y="0" width="18" height="200" />
-      <polygon points="104,0 117,90 130,0 142,0 123,115 111,115 92,0" />
+      <rect {...p(3)} x="86" y="0" width="18" height="200" />
+      <rect {...p(5)} x="130" y="0" width="18" height="200" />
+      <polygon {...p(4)} points="104,0 117,90 130,0 142,0 123,115 111,115 92,0" />
 
       {/* A (KECIL): [158, 202] Flush on baseline, no underline */}
       <path
+        {...p(6)}
         fillRule="evenodd"
         d="
           M 158 200 V 94 A 18 18 0 0 1 176 76 H 184 A 18 18 0 0 1 202 94 V 200 H 184 V 146 H 176 V 200 H 158 Z
@@ -144,6 +163,7 @@ export function HeroWordmarkDimas({ className = "" }: { className?: string }) {
 
       {/* S (BESAR): [212, 260] Full Height Smooth Art Deco Curves with flat terminals, 100% UNCLIPPED */}
       <path
+        {...p(7)}
         d="
           M 258 10
           H 230

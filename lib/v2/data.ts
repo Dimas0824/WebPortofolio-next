@@ -29,6 +29,20 @@ export function getWorks(): PortfolioItem[] {
     return [...picked, ...rest];
 }
 
+/** 3 proyek unggulan (kartu besar di WORKS). Ganti judul di sini; sisanya otomatis masuk daftar ringkas. */
+const FEATURED = [
+    "FloodWatch — Dashboard & Analytics",
+    "PayTo — Sistem Kasir Toko",
+    "MAGNET — Sistem Informasi Magang",
+];
+
+export function getWorksSplit(): { featured: PortfolioItem[]; rest: PortfolioItem[] } {
+    const all = getWorks();
+    const keys = FEATURED.map(norm);
+    const featured = keys.map((k) => all.find((p) => norm(p.title) === k)).filter((p): p is PortfolioItem => !!p);
+    return { featured, rest: all.filter((p) => !featured.includes(p)) };
+}
+
 export function getExpertiseGroups(): ExpertiseGroup[] {
     return Object.entries(skillsData).map(([category, items]) => ({ category, items }));
 }
