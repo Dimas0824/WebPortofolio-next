@@ -1,5 +1,10 @@
 import React from "react";
 
+/** height/color: untuk renderer non-CSS (OG image/satori) yang butuh ukuran & warna eksplisit */
+type WordmarkProps = { className?: string; height?: number; color?: string };
+const box = (vbW: number, height?: number, color?: string) =>
+  height ? { height, width: Math.round((height * vbW) / 200), style: color ? { color } : undefined } : {};
+
 /**
  * Bespoke Art Deco Typography Wordmarks ("IRSYAD" & "DIMAS")
  * Engineered directly to user specifications and reference rules:
@@ -10,7 +15,7 @@ import React from "react";
  * - Condensed, architectural, abstract Art Deco display typography
  */
 
-export function HeroWordmarkIrsyad({ className = "" }: { className?: string }) {
+export function HeroWordmarkIrsyad({ className = "", height, color }: WordmarkProps) {
   // Total ViewBox: 320 x 200
   // BESAR-KECIL ART DECO DISPLAY (No ceiling bars, no underlines, clean baseline):
   // - I (BESAR, 0..200, sharp 90°)
@@ -25,6 +30,7 @@ export function HeroWordmarkIrsyad({ className = "" }: { className?: string }) {
       fill="currentColor"
       aria-hidden="true"
       className={`h-full w-auto select-none ${className}`}
+      {...box(320, height, color)}
     >
       {/* I (BESAR): [0, 20] Sharp 90-degree vertical pillar */}
       <rect x="0" y="0" width="20" height="200" />
@@ -100,66 +106,91 @@ export function HeroWordmarkIrsyad({ className = "" }: { className?: string }) {
   );
 }
 
-export function HeroWordmarkDimas({ className = "" }: { className?: string }) {
-  // Total ViewBox: 272 x 200 (Clean baseline, no underlines, S unclipped)
-  // BESAR-KECIL ART DECO DISPLAY:
-  // - D (BESAR, 0..200)
-  // - I (KECIL, 76..200, flush on baseline)
-  // - M (BESAR, 0..200, sharp 90° outer stems, geometric V)
-  // - A (KECIL, 76..200, flush on baseline)
-  // - S (BESAR, 0..200, full-height smooth Art Deco stadium curves with flat horizontal terminals)
-  return (
-    <svg
-      viewBox="0 0 272 200"
-      fill="currentColor"
-      aria-hidden="true"
-      className={`h-full w-auto select-none ${className}`}
-    >
-      {/* D (BESAR): [0, 44] Clean Art Deco D, no underline */}
-      <rect x="0" y="0" width="20" height="200" />
+/* ───────── DIMAS ↔ SAMID ─────────
+ * Tiap huruf DIMAS = glyph terpisah (koordinat asli viewBox 272×200, digeser ke origin sendiri).
+ * SAMID = DIMAS dibalik urutannya (boso walikan), jadi flip cukup memindah glyph yang sama ke slot cerminnya.
+ * Jarak antar huruf ikut dicerminkan (12,10,10,0 → 0,10,10,12) supaya lebar total tetap 268.
+ */
+export type GlyphKey = "D" | "I" | "M" | "A" | "S";
+export const DIMAS_VB = 272;
+export const GLYPHS: Record<GlyphKey, { w: number; dx: number; el: React.ReactNode }> = {
+  // D (BESAR): [0, 44]
+  D: {
+    w: 44,
+    dx: 0,
+    el: (
+      <g>
+        <rect x="0" y="0" width="20" height="200" />
+        <path fillRule="evenodd" d="M 20 0 H 28 A 16 16 0 0 1 44 16 V 184 A 16 16 0 0 1 28 200 H 20 Z M 20 20 H 26 A 4 4 0 0 1 30 24 V 176 A 4 4 0 0 1 26 180 H 20 Z" />
+      </g>
+    ),
+  },
+  // I (KECIL): [56, 76]
+  I: { w: 20, dx: 56, el: <rect x="56" y="76" width="20" height="124" /> },
+  // M (BESAR): [86, 148]
+  M: {
+    w: 62,
+    dx: 86,
+    el: (
+      <g>
+        <rect x="86" y="0" width="18" height="200" />
+        <rect x="130" y="0" width="18" height="200" />
+        <polygon points="104,0 117,90 130,0 142,0 123,115 111,115 92,0" />
+      </g>
+    ),
+  },
+  // A (KECIL): [158, 202]
+  A: {
+    w: 44,
+    dx: 158,
+    el: <path fillRule="evenodd" d="M 158 200 V 94 A 18 18 0 0 1 176 76 H 184 A 18 18 0 0 1 202 94 V 200 H 184 V 146 H 176 V 200 H 158 Z M 176 94 H 184 V 128 H 176 Z" />,
+  },
+  // S (BESAR): stroke 20 → [202, 268], terminal datar
+  S: {
+    w: 66,
+    dx: 202,
+    el: (
       <path
-        fillRule="evenodd"
-        d="
-          M 20 0 H 28 A 16 16 0 0 1 44 16 V 184 A 16 16 0 0 1 28 200 H 20 Z
-          M 20 20 H 26 A 4 4 0 0 1 30 24 V 176 A 4 4 0 0 1 26 180 H 20 Z
-        "
-      />
-
-      {/* I (KECIL): [56, 76] Flush on baseline, no underline */}
-      <rect x="56" y="76" width="20" height="124" />
-
-      {/* M (BESAR): [86, 148] Clean Art Deco M, no underline */}
-      <rect x="86" y="0" width="18" height="200" />
-      <rect x="130" y="0" width="18" height="200" />
-      <polygon points="104,0 117,90 130,0 142,0 123,115 111,115 92,0" />
-
-      {/* A (KECIL): [158, 202] Flush on baseline, no underline */}
-      <path
-        fillRule="evenodd"
-        d="
-          M 158 200 V 94 A 18 18 0 0 1 176 76 H 184 A 18 18 0 0 1 202 94 V 200 H 184 V 146 H 176 V 200 H 158 Z
-          M 176 94 H 184 V 128 H 176 Z
-        "
-      />
-
-      {/* S (BESAR): [212, 260] Full Height Smooth Art Deco Curves with flat terminals, 100% UNCLIPPED */}
-      <path
-        d="
-          M 258 10
-          H 230
-          A 18 18 0 0 0 212 28
-          V 72
-          C 212 94, 258 114, 258 136
-          V 172
-          A 18 18 0 0 1 240 190
-          H 212
-        "
+        d="M 258 10 H 230 A 18 18 0 0 0 212 28 V 72 C 212 94, 258 114, 258 136 V 172 A 18 18 0 0 1 240 190 H 212"
         fill="none"
         stroke="currentColor"
         strokeWidth="20"
         strokeLinecap="butt"
         strokeLinejoin="round"
       />
+    ),
+  },
+};
+/** posisi x tiap glyph (unit viewBox) untuk kedua kata */
+export const LAYOUT: Record<"DIMAS" | "SAMID", Record<GlyphKey, number>> = {
+  DIMAS: { D: 0, I: 56, M: 86, A: 158, S: 202 },
+  SAMID: { S: 0, A: 66, M: 120, I: 192, D: 224 },
+};
+export const ORDER: GlyphKey[] = ["D", "I", "M", "A", "S"];
+
+/** satu glyph sebagai <svg> mandiri (untuk flip 3D per huruf di HTML) */
+export function Glyph({ k, className = "" }: { k: GlyphKey; className?: string }) {
+  const g = GLYPHS[k];
+  return (
+    <svg viewBox={`0 0 ${g.w} 200`} fill="currentColor" aria-hidden="true" className={`h-full w-full ${className}`} overflow="visible">
+      <g transform={`translate(${-g.dx} 0)`}>{g.el}</g>
+    </svg>
+  );
+}
+
+/** DIMAS statis (SSR/no-JS/OG). Desain identik dengan versi sebelumnya. */
+export function HeroWordmarkDimas({ className = "", height, color }: WordmarkProps) {
+  return (
+    <svg
+      viewBox={`0 0 ${DIMAS_VB} 200`}
+      fill="currentColor"
+      aria-hidden="true"
+      className={`h-full w-auto select-none ${className}`}
+      {...box(DIMAS_VB, height, color)}
+    >
+      {ORDER.map((k) => (
+        <g key={k}>{GLYPHS[k].el}</g>
+      ))}
     </svg>
   );
 }

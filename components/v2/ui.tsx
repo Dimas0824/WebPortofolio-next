@@ -21,9 +21,9 @@ export function NoiseLayer() {
 import Image from "next/image";
 
 const MASKOT_SRC = "/images/v2/maskot.png";
-export function V2Maskot({ className = "", alt = "Maskot 3D Irsyad Dimas berdiri membawa laptop", priority = false, flip = false }: { className?: string; alt?: string; priority?: boolean; flip?: boolean }) {
+export function V2Maskot({ className = "", alt = "Maskot 3D Irsyad Dimas berdiri membawa laptop", priority = false, flip = false, ...data }: { className?: string; alt?: string; priority?: boolean; flip?: boolean; [k: `data-${string}`]: string }) {
     return (
-        <Image src={MASKOT_SRC} alt={alt} width={621} height={1112} priority={priority}
+        <Image src={MASKOT_SRC} alt={alt} width={621} height={1112} priority={priority} {...data}
             sizes="(max-width: 1023px) 180px, 440px"
             className={`${className} ${flip ? "-scale-x-100" : ""}`} />
     );

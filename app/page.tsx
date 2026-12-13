@@ -1,24 +1,35 @@
-import { existsSync } from "node:fs";
-import { join } from "node:path";
-import profile from "@/content/profile";
-import { getExpertiseGroups, getWorks } from "@/lib/v2/data";
-import V2Hero from "@/components/v2/Hero";
-import WorksReel from "@/components/v2/WorksReel";
-import StackSection from "@/components/v2/StackSection";
-import AboutSection from "@/components/v2/AboutSection";
-import ContactBanner from "@/components/v2/ContactBanner";
+import World from "@/components/v2/world/World";
+import SceneHalo from "@/components/v2/story/SceneHalo";
+import SceneCara from "@/components/v2/story/SceneCara";
+import SceneHasil from "@/components/v2/story/SceneHasil";
+import SceneAlat from "@/components/v2/story/SceneAlat";
+import SceneOrang from "@/components/v2/story/SceneOrang";
+import SceneNgobrol from "@/components/v2/story/SceneNgobrol";
+import StoryHUD from "@/components/v2/story/StoryHUD";
+import StoryRuntime from "@/components/v2/story/StoryRuntime";
+import WalikEgg from "@/components/v2/story/WalikEgg";
 
-export default function V2Page() {
-    const works = getWorks();
-    // file-based screenshot contract (Task 9 capture): public/images/v2/work-{i}.jpeg
-    const shots = works.map((_, i) => (existsSync(join("public", "images", "v2", `work-${i}.jpeg`)) ? `/images/v2/work-${i}.jpeg` : null));
+/**
+ * DIBALIK. — 6 section, satu cerita, SATU dunia 3D (copy: content/story.ts, dunia: components/v2/world).
+ * Kamera terbang mengikuti scroll di sepanjang benang coral:
+ * 01 HALO (benang kusut) → 02 DIBALIK (badai fragmen → blueprint) → 03 HASIL (kota blueprint)
+ * → 04 ALAT (konstelasi proyek) → 05 ORANGNYA (kolam koi) → 06 NGOBROL (cakrawala, benang lurus)
+ */
+export default function Page() {
     return (
-        <main>
-            <V2Hero />
-            <WorksReel works={works} shots={shots} />
-            <StackSection groups={getExpertiseGroups()} />
-            <AboutSection profile={profile} />
-            <ContactBanner />
+        <main id="konten" className="relative">
+            <World />
+            <div className="relative z-10">
+                <SceneHalo />
+                <SceneCara />
+                <SceneHasil />
+                <SceneAlat />
+                <SceneOrang />
+                <SceneNgobrol />
+            </div>
+            <StoryHUD />
+            <StoryRuntime />
+            <WalikEgg />
         </main>
     );
 }
