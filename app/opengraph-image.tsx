@@ -1,63 +1,93 @@
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
 import { ImageResponse } from "next/og";
+import { HeroWordmarkDimas, HeroWordmarkIrsyad } from "@/components/v2/HeroWordmark";
+import { SITE_URL } from "@/lib/site-url";
 
-export default function Image() {
+// Dibuat statis saat build (tanpa data dinamis) -> 1 PNG ter-cache, dipakai og:image & (fallback) twitter:image.
+export const alt = "Irsyad Dimas — Full-Stack Developer untuk Web, Data & AIoT";
+export const size = { width: 1200, height: 630 };
+export const contentType = "image/png";
+
+const C = { canvas: "#14303B", deep: "#1B3D4A", ink: "#ECEFDC", muted: "#9DB6BC", coral: "#FF6036", sun: "#FBC02D" };
+
+export default async function Image() {
+  const maskot = await readFile(join(process.cwd(), "public", "images", "v2", "maskot.png"));
+  const maskotSrc = `data:image/png;base64,${maskot.toString("base64")}`;
+  const host = SITE_URL.replace(/^https?:\/\//, "");
+
   return new ImageResponse(
-    <div
-      style={{
-        backgroundColor: "#FDFCFB",
-        width: "100%",
-        height: "100%",
-        display: "flex",
-        flexDirection: "column",
-        justifyContent: "center",
-        alignItems: "center",
-        fontFamily: "system-ui",
-        padding: "80px",
-      }}
-    >
+    (
       <div
         style={{
-          width: "200px",
-          height: "200px",
-          borderRadius: "50%",
-          background: "linear-gradient(to bottom right, #C2996B, #F2C18D)",
-          marginBottom: "40px",
-          border: "4px solid #F2C18D",
+          width: "100%",
+          height: "100%",
           display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
+          position: "relative",
+          background: `radial-gradient(70% 90% at 78% 40%, #2A5C6D 0%, ${C.canvas} 62%)`,
+          color: C.ink,
+          overflow: "hidden",
         }}
       >
-        <span style={{ fontSize: "80px", fontWeight: "900", color: "white" }}>
-          ID
-        </span>
+        {/* kiri: identitas */}
+        <div style={{ display: "flex", flexDirection: "column", justifyContent: "center", padding: "0 0 0 72px", width: 760 }}>
+          <div
+            style={{
+              display: "flex",
+              alignSelf: "flex-start",
+              border: `2px solid rgba(236,239,220,0.18)`,
+              borderRadius: 999,
+              padding: "8px 22px",
+              color: C.sun,
+              fontSize: 22,
+              letterSpacing: 6,
+            }}
+          >
+            HALO — SAYA
+          </div>
+          <div style={{ display: "flex", marginTop: 34 }}>
+            <HeroWordmarkIrsyad height={150} color={C.ink} />
+          </div>
+          <div style={{ display: "flex", marginTop: 22 }}>
+            <HeroWordmarkDimas height={150} color={C.ink} />
+          </div>
+          <div style={{ display: "flex", marginTop: 34, fontSize: 30, color: C.muted }}>
+            Full-Stack Developer · Web, Data &amp; AIoT
+          </div>
+        </div>
+
+        {/* kanan: maskot */}
+        <img
+          src={maskotSrc}
+          width={372}
+          height={666}
+          style={{ position: "absolute", right: 70, top: 24 }}
+          alt=""
+        />
+
+        {/* pita coral bawah, gema marquee di situs */}
+        <div
+          style={{
+            position: "absolute",
+            left: 0,
+            right: 0,
+            bottom: 0,
+            height: 64,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            padding: "0 72px",
+            background: C.coral,
+            color: C.canvas,
+            fontSize: 24,
+            letterSpacing: 3,
+          }}
+        >
+          <span>LARAVEL  /  NEXT.JS  /  IoT ESP32  /  MACHINE LEARNING</span>
+          <span>{host}</span>
+        </div>
       </div>
-      <h1
-        style={{
-          fontSize: "72px",
-          fontWeight: "900",
-          margin: "0 0 20px 0",
-          color: "#1A1A1A",
-          letterSpacing: "-0.02em",
-        }}
-      >
-        Irsyad Dimas
-      </h1>
-      <p
-        style={{
-          fontSize: "36px",
-          fontWeight: "700",
-          margin: 0,
-          color: "#1A1A1A",
-          letterSpacing: "-0.01em",
-        }}
-      >
-        Full-Stack Developer for Web Systems, Data, and AIoT
-      </p>
-    </div>,
-    {
-      width: 1200,
-      height: 630,
-    },
+    ),
+    size,
   );
 }
