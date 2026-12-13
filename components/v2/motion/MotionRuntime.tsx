@@ -7,8 +7,6 @@ import { usePathname } from "next/navigation";
  *  - [data-reveal]   -> [data-inview] sekali saat masuk viewport; yang masuk bersamaan dapat --rd (stagger).
  *  - [data-loop]     -> [data-inview] di-toggle (loop berhenti di luar layar).
  *  - [data-scramble] -> teks di-"decode" ala terminal (data-scramble-delay ms; dipangkas bila intro sudah ditonton).
- *  - [data-veil]     -> klik / tombol apa pun melewati intro.
- *  - --px/--py       -> posisi pointer ter-lerp di <html>, dipakai .v2-par (parallax kedalaman).
  *  - [data-magnetic] -> elemen ditarik halus ke arah kursor.
  */
 const GLYPHS = "!<>-_\\/[]{}=+*^?#01ABCDEF";
@@ -45,23 +43,7 @@ export default function MotionRuntime() {
     }
     root.setAttribute("data-motion", "on");
     const rm = root.hasAttribute("data-rm");
-    const seen = root.getAttribute("data-intro") === "seen";
     const offs: Array<() => void> = [];
-
-    // ── lewati intro ──
-    const skip = () => {
-      if (root.getAttribute("data-intro") !== "seen") root.setAttribute("data-intro", "skip");
-      window.removeEventListener("keydown", skip);
-    };
-    const veil = document.querySelector<HTMLElement>("[data-veil]");
-    if (veil && !seen) {
-      veil.addEventListener("click", skip);
-      window.addEventListener("keydown", skip);
-      offs.push(() => {
-        veil.removeEventListener("click", skip);
-        window.removeEventListener("keydown", skip);
-      });
-    }
 
     // ── reveal / scramble ──
     const once = new IntersectionObserver(
@@ -76,8 +58,7 @@ export default function MotionRuntime() {
             el.setAttribute("data-inview", "");
           }
           if (el.hasAttribute("data-scramble")) {
-            let delay = Number(el.dataset.scrambleDelay ?? 0);
-            if (seen && delay > 1000) delay -= 950; // intro singkat -> label ikut maju
+            const delay = Number(el.dataset.scrambleDelay ?? 0);
             window.setTimeout(() => scramble(el, rm), delay);
           }
         }
@@ -94,22 +75,10 @@ export default function MotionRuntime() {
       loop.disconnect();
     });
 
-    // ── parallax pointer + magnetis (hanya pointer presisi & motion penuh) ──
-    if (!rm && window.matchMedia("(pointer: fine)").matches) {
-      const p = { x: 0, y: 0, tx: 0, ty: 0 };
-      let raf = 0;
-      const step = () => {
-        p.x += (p.tx - p.x) * 0.07;
-        p.y += (p.ty - p.y) * 0.07;
-        root.style.setProperty("--px", p.x.toFixed(4));
-        root.style.setProperty("--py", p.y.toFixed(4));
-        raf = Math.abs(p.tx - p.x) + Math.abs(p.ty - p.y) > 0.0005 ? requestAnimationFrame(step) : 0;
-      };
-      const mags = Array.from(document.querySelectorAll<HTMLElement>("[data-magnetic]"));
+    // ── tombol magnetis (hanya pointer presisi & motion penuh) ──
+    const mags = Array.from(document.querySelectorAll<HTMLElement>("[data-magnetic]"));
+    if (!rm && mags.length && window.matchMedia("(pointer: fine)").matches) {
       const onMove = (e: PointerEvent) => {
-        p.tx = (e.clientX / window.innerWidth) * 2 - 1;
-        p.ty = (e.clientY / window.innerHeight) * 2 - 1;
-        if (!raf) raf = requestAnimationFrame(step);
         for (const m of mags) {
           const r = m.getBoundingClientRect();
           const dx = e.clientX - (r.left + r.width / 2);
@@ -120,10 +89,7 @@ export default function MotionRuntime() {
         }
       };
       window.addEventListener("pointermove", onMove, { passive: true });
-      offs.push(() => {
-        cancelAnimationFrame(raf);
-        window.removeEventListener("pointermove", onMove);
-      });
+      offs.push(() => window.removeEventListener("pointermove", onMove));
     }
 
     return () => offs.forEach((f) => f());

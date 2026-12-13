@@ -1,6 +1,6 @@
 import profile from "@/content/profile";
-import { getExpertiseGroups, getWorksSplit } from "@/lib/v2/data";
-import V2Hero from "@/components/v2/Hero";
+import { getExpertiseGroups, getWorks, getWorksSplit } from "@/lib/v2/data";
+import CinematicSequence from "@/components/cinematic/CinematicSequence";
 import WorksSection from "@/components/v2/WorksSection";
 import StackSection from "@/components/v2/StackSection";
 import AboutSection from "@/components/v2/AboutSection";
@@ -12,7 +12,7 @@ export default function V2Page() {
     const { featured, rest } = getWorksSplit();
     return (
         <main id="konten">
-            <V2Hero />
+            <CinematicSequence projects={getWorks().map(({ title, link }) => ({ title, link }))} />
             <MarqueeBand />
             <WorksSection featured={featured} rest={rest} />
             <StackSection groups={getExpertiseGroups()} />

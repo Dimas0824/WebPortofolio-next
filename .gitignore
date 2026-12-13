@@ -16,3 +16,6 @@ coverage
 test-results/
 *.tsbuildinfo
 tmp_*
+
+# frame dummy CinematicSequence (node scripts/make-placeholder-frames.mjs)
+public/sequence-placeholder/

@@ -22,7 +22,11 @@ export default function V2Navbar() {
     const [activeId, setActiveId] = useState<string | null>(null);
 
     useEffect(() => {
-        const onScroll = () => setScrolled(window.scrollY > 40);
+        // latar solid baru muncul SETELAH sequence sinematik (di atasnya navbar = HUD transparan)
+        const onScroll = () => {
+            const works = document.getElementById("works");
+            setScrolled(window.scrollY > (works ? works.getBoundingClientRect().top + window.scrollY - 120 : 40));
+        };
         onScroll();
         window.addEventListener("scroll", onScroll, { passive: true });
         return () => window.removeEventListener("scroll", onScroll);
@@ -53,11 +57,11 @@ export default function V2Navbar() {
                 <div className="mx-auto flex max-w-[1180px] items-center justify-between px-4 md:px-6" style={{ height: scrolled ? 64 : 84, transition: "height .3s" }}>
                     <a href="/" className="v2-notch bg-v2-ink px-3 py-2 font-v2-mono text-sm font-bold text-v2-canvas" aria-label="ID: beranda Irsyad Dimas">ID:</a>
 
-                    <nav aria-label="Navigasi utama" className="hidden lg:flex items-center gap-9">
+                    <nav aria-label="Navigasi utama" className="cine-glass hidden lg:flex items-center gap-8 rounded-full px-7 py-3">
                         {LINKS.map((l) => (
-                            <a key={l.id} href={l.href} className="group relative font-v2-mono text-xs uppercase tracking-[.12em] text-v2-muted transition-colors hover:text-v2-ink">
+                            <a key={l.id} href={l.href} className="group relative font-v2-mono text-xs uppercase tracking-[.12em] text-v2-ink/75 transition-colors hover:text-v2-ink">
                                 {l.label}
-                                <span className={`absolute -bottom-2.5 left-1/2 h-1.5 w-1.5 -translate-x-1/2 rounded-full bg-v2-coral transition-opacity ${activeId === l.id ? "opacity-100" : "opacity-0 group-hover:opacity-100"}`} />
+                                <span className={`absolute -bottom-2 left-1/2 h-1 w-1 -translate-x-1/2 rounded-full bg-v2-coral transition-opacity ${activeId === l.id ? "opacity-100" : "opacity-0 group-hover:opacity-100"}`} />
                             </a>
                         ))}
                     </nav>
@@ -66,11 +70,14 @@ export default function V2Navbar() {
                         <div className="hidden sm:flex items-center gap-2" aria-label="Sosial media">
                             {SOCIALS.filter((s) => s.href).map(({ label, href, Icon }) => (
                                 <a key={label} href={href} target="_blank" rel="noopener noreferrer" aria-label={label}
-                                    className="text-v2-muted transition-colors hover:bg-v2-ink hover:text-v2-canvas bg-v2-ink/10 grid place-items-center h-9 w-9 rounded-full">
+                                    className="cine-glass text-v2-ink/80 transition-colors hover:bg-v2-ink hover:text-v2-canvas grid place-items-center h-9 w-9 rounded-full">
                                     <Icon />
                                 </a>
                             ))}
                         </div>
+                        <a href="#kontak" className="cine-glass hidden md:inline-flex items-center gap-1.5 rounded-full px-5 py-2.5 font-v2-mono text-xs font-bold uppercase tracking-[.12em] text-v2-ink transition-colors hover:bg-v2-coral hover:text-v2-canvas hover:border-v2-coral">
+                            Ngobrol <span aria-hidden="true">↗</span>
+                        </a>
                         <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-label={open ? "Tutup menu" : "Buka menu"}
                             className="lg:hidden flex h-11 w-11 flex-col items-center justify-center gap-1.5">
                             <span className={`h-0.5 w-6 bg-v2-ink transition-transform ${open ? "translate-y-1 rotate-45" : ""}`} />

@@ -10,6 +10,7 @@ import V2Navbar from "@/components/v2/Navbar";
 import FooterV2 from "@/components/v2/FooterSectionV2";
 import { NoiseLayer } from "@/components/v2/ui";
 import SilkField from "@/components/v2/gl/SilkField";
+import SmoothScroll from "@/components/cinematic/SmoothScroll";
 
 // perf: hanya weight yang benar-benar dipakai (font-bold=700, font-black=900); 800 tak pernah dirender tapi ikut di-preload
 const display = localFont({
@@ -81,12 +82,10 @@ export const viewport: Viewport = {
  *  data-motion="on"  gate animasi. Pengaman: dicabut bila MotionRuntime tak jalan dalam 2.5s (JS gagal) -> konten statis.
  *  data-rm           gerak-dikurangi (OS prefers-reduced-motion). ?motion=full memaksa animasi penuh (disimpan),
  *                    ?motion=auto kembali ikut OS.
- *  data-intro="seen" intro panjang hanya sekali per sesi tab; ?intro memutarnya lagi.
  */
 const MOTION_GATE = `(function(){var d=document.documentElement,q=location.search,ls=null,ss=null;try{ls=localStorage;ss=sessionStorage}catch(e){}
 if(ls){if(/[?&]motion=full/.test(q))ls.setItem("v2-motion","full");if(/[?&]motion=auto/.test(q))ls.removeItem("v2-motion")}
 var full=ls&&ls.getItem("v2-motion")==="full";if(!full&&window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches)d.setAttribute("data-rm","");
-var seen=false;if(ss){seen=ss.getItem("v2-intro")==="1";ss.setItem("v2-intro","1")}if(/[?&]intro/.test(q))seen=false;if(seen)d.setAttribute("data-intro","seen");
 d.setAttribute("data-motion","on");setTimeout(function(){if(!window.__v2motion)d.removeAttribute("data-motion")},2500)})();`;
 
 export default function RootLayout({
@@ -114,6 +113,7 @@ export default function RootLayout({
         <div className={`${display.variable} ${sans.variable} ${mono.variable} v2-root v2-silk font-v2-body min-h-screen overflow-x-clip`}>
           <a href="#konten" className="v2-skip">Lewati ke konten</a>
           <SilkField />
+          <SmoothScroll />
           <NoiseLayer />
           <V2Navbar />
           {children}

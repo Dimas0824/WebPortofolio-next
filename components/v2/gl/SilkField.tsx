@@ -94,13 +94,24 @@ export default function SilkField() {
       const FRAME_MS = coarse ? 1000 / 30 : 0;
       const contact = document.getElementById("kontak");
       // ignite hanya bila GL siap selagi intro berjalan; terlambat = langsung normal (hindari kilatan gelap)
-      const ignite = !rm && performance.now() < 1800 && document.documentElement.getAttribute("data-intro") !== "seen";
+      const ignite = false; // intro kini milik CinematicSequence
 
       const mouse = { x: 0.5, y: 0.6, tx: 0.5, ty: 0.6 };
       let warm = 0;
       const t0 = performance.now();
       let last = 0;
       let visible = !document.hidden;
+      // hemat GPU: jeda selama CinematicSequence menutupi layar penuh
+      let covered = false;
+      const cine = document.querySelector("[data-cine]");
+      const cio = cine
+        ? new IntersectionObserver(([e]) => {
+            const was = covered;
+            covered = e.intersectionRatio > 0.97;
+            if (was && !covered && visible && !rm) loop(performance.now());
+          }, { threshold: [0, 0.5, 0.97, 1] })
+        : null;
+      if (cine) cio!.observe(cine);
 
       const resize = () => {
         const w = Math.max(1, Math.round(window.innerWidth * SCALE));
@@ -137,7 +148,7 @@ export default function SilkField() {
         gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       };
       const loop = (now: number) => {
-        if (disposed || !visible) return;
+        if (disposed || !visible || covered) return;
         raf = requestAnimationFrame(loop);
         if (FRAME_MS && now - last < FRAME_MS) return;
         last = now;
@@ -164,6 +175,7 @@ export default function SilkField() {
         window.removeEventListener("resize", resize);
         window.removeEventListener("pointermove", onMove);
         document.removeEventListener("visibilitychange", onVis);
+        cio?.disconnect();
       };
     });
 
