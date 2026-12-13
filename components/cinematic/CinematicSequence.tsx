@@ -79,15 +79,16 @@ export default function CinematicSequence({ projects, lang = "id" }: { projects:
     let lastFrame = -1;
     const resize = () => {
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      W = s.clientWidth;
-      H = s.clientHeight;
+      // ukur KANVAS sendiri (bukan section): di mode statis section lebih tinggi dari layar -> dulu gambar gepeng
+      W = cv.clientWidth;
+      H = cv.clientHeight;
       cv.width = Math.round(W * dpr);
       cv.height = Math.round(H * dpr);
       g.setTransform(dpr, 0, 0, dpr, 0, 0);
       need = true;
     };
     const ro = new ResizeObserver(resize);
-    ro.observe(s);
+    ro.observe(cv);
     resize();
 
     const spots = HOTSPOTS.map((h) => ({ h, el: hotLayer.current?.querySelector<HTMLElement>(`[data-hotspot="${h.id}"]`) ?? null, on: false }));
@@ -106,6 +107,7 @@ export default function CinematicSequence({ projects, lang = "id" }: { projects:
           x = rect.dx + sp.h.frame.x * rect.dw;
           y = rect.dy + sp.h.frame.y * rect.dh;
         } else ok = false;
+        sp.el.toggleAttribute("data-flip", x > W * 0.58); // label pindah ke kiri bila dekat tepi kanan
         sp.el.style.setProperty("--hx", `${x.toFixed(1)}px`);
         sp.el.style.setProperty("--hy", `${y.toFixed(1)}px`);
         if (ok !== sp.on) {
@@ -363,6 +365,20 @@ export default function CinematicSequence({ projects, lang = "id" }: { projects:
         </figure>
       </div>
 
+      {/* mode gerak-dikurangi: tawarkan versi sinematik (disimpan di localStorage, sama dengan ?motion=full) */}
+      <button
+        type="button"
+        onClick={() => {
+          try {
+            localStorage.setItem("v2-motion", "full");
+          } catch {}
+          location.reload();
+        }}
+        className="cine-rm-play cine-glass absolute bottom-6 left-1/2 z-40 -translate-x-1/2 items-center gap-2 rounded-full px-5 py-3 font-v2-mono text-[11px] font-bold uppercase tracking-[.16em] text-v2-ink transition-colors hover:bg-v2-coral hover:text-v2-canvas"
+      >
+        {UI.play[lang]}
+      </button>
+
       {/* HUD */}
       <div className="cine-hud pointer-events-none absolute inset-0 z-40">
         <div className="absolute left-4 top-[84px] font-v2-mono text-[10px] uppercase tracking-[.22em] text-v2-muted md:left-8 md:top-[96px]">
@@ -380,14 +396,14 @@ export default function CinematicSequence({ projects, lang = "id" }: { projects:
 
         <div className="absolute inset-x-4 bottom-5 md:inset-x-8 md:bottom-7">
           <div className="mb-3 flex items-end justify-between gap-4 font-v2-mono text-[10px] uppercase tracking-[.22em]">
-            <p ref={hint} className="cine-hint text-v2-ink/90 transition-opacity duration-500">{UI.scroll[lang]}</p>
-            <p ref={loader} className="text-v2-muted transition-opacity duration-500" aria-hidden="true" />
+            <p ref={hint} className="cine-hint whitespace-nowrap text-v2-ink/90 transition-opacity duration-500">{UI.scroll[lang]}</p>
+            <p ref={loader} className="hidden whitespace-nowrap text-v2-muted transition-opacity duration-500 md:block" aria-hidden="true" />
             <div className="flex items-center gap-4">
               <span ref={pct} className="tabular-nums text-v2-muted">00%</span>
               <button
                 type="button"
                 onClick={() => scrollToTarget("#works")}
-                className="cine-glass pointer-events-auto rounded-full px-4 py-2 text-v2-ink transition-colors hover:bg-v2-ink hover:text-v2-canvas"
+                className="cine-glass pointer-events-auto whitespace-nowrap rounded-full px-4 py-2 text-v2-ink transition-colors hover:bg-v2-ink hover:text-v2-canvas"
               >
                 {UI.skip[lang]}
               </button>

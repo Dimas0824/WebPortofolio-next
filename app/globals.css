@@ -879,6 +879,17 @@ html.lenis body {
     background-color 0.3s ease,
     border-color 0.3s ease;
 }
+.cine-hotspot[data-flip] .cine-hotspot-label {
+  left: auto;
+  right: 46px;
+  text-align: right;
+}
+.cine-hotspot[data-flip] .cine-hotspot-line {
+  left: auto;
+  right: 8px;
+  transform-origin: 100% 50%;
+  rotate: 28deg;
+}
 .cine-hotspot-meta {
   max-height: 0;
   overflow: hidden;
@@ -935,6 +946,10 @@ html.lenis body {
     left: 24px;
     top: -58px;
   }
+  .cine-hotspot[data-flip] .cine-hotspot-label {
+    left: auto;
+    right: 24px;
+  }
   .cine-hotspot-line {
     width: 26px;
     rotate: -60deg;
@@ -982,4 +997,31 @@ html.lenis body {
 }
 [data-rm] .cine-vignette {
   height: 100svh;
+}
+/* chapter 1 tetap di atas poster (layar pertama), bukan di tengah section yang memanjang */
+[data-rm] .cine-ch[data-ch="0"] {
+  top: 50svh;
+  z-index: 30; /* .cine-text jadi static di mode ini -> tanpa z-index teks tertutup gradien gelap */
+}
+[data-rm] .cine {
+  background: var(--color-v2-canvas);
+}
+.cine-rm-play {
+  display: none;
+}
+[data-rm] .cine-rm-play {
+  display: inline-flex;
+  top: calc(100svh - 4.5rem);
+  bottom: auto;
+}
+@media (max-width: 767px) {
+  [data-rm] .cine-ch[data-ch="0"] {
+    top: calc(100svh - 5.5rem);
+    bottom: auto;
+    translate: 0 -100%;
+  }
+  [data-rm] .cine-rm-play {
+    top: calc(100svh - 4.25rem);
+    white-space: nowrap;
+  }
 }

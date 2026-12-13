@@ -127,7 +127,10 @@ export function createLiteScene(monoFont: string) {
   // menara "dashboard" (jangkar hotspot)
   const tower: Building = { x: 2.85, z: -0.95, w: 0.55, d: 0.55, h: 3.9, delay: 0.1 };
   buildings.push(tower);
-  const rooftop = buildings.reduce((best, b) => (b.x < -1.5 && b.z > 1 && b.h > (best?.h ?? 0) && b.h < 1.6 ? b : best), buildings[0]);
+  // atap tempat maskot berdiri: gedung sedang di kiri-depan (kamera menghadap +z, z negatif = dekat kamera)
+  const rooftop = buildings
+    .filter((b) => b !== tower && b.x < -0.6 && b.x > -3.5 && b.z < -1 && b.z > -4.5 && b.h > 0.5 && b.h < 1.8)
+    .sort((a, b) => a.z - b.z)[0] ?? buildings[0];
   const sensors = Array.from({ length: 9 }, (_, i) => {
     const z = -5 + i * 1.25;
     return { x: riverX(z) + (i % 2 ? 0.55 : -0.55), z };
@@ -396,9 +399,11 @@ export function createLiteScene(monoFont: string) {
       g.globalAlpha = 1;
     }
     g.restore();
-    // jangkar hotspot chip: titik papan (0,0) -> layar = (cx,cy) + R(θ)·(0,-offY·sc)
+    // jangkar hotspot: pojok kanan-atas chip (papan 150,-150) -> layar = (cx,cy) + R(θ)·(X,Y)
     const th = -0.18 + k * 0.12;
-    A.chip = { x: (cx + offY * sc * Math.sin(th)) / w, y: (cy - offY * sc * Math.cos(th)) / h, on: chipK > 0.6 && rise < 0.3 };
+    const X = 150 * sc;
+    const Y = (-150 - offY) * sc;
+    A.chip = { x: (cx + X * Math.cos(th) - Y * Math.sin(th)) / w, y: (cy + X * Math.sin(th) + Y * Math.cos(th)) / h, on: chipK > 0.6 && rise < 0.3 };
 
     // sinar data naik (transisi ke SYSTEM)
     if (rise > 0) {
@@ -526,15 +531,16 @@ export function createLiteScene(monoFont: string) {
   function sceneG(g: CanvasRenderingContext2D, w: number, h: number, p: number, t: number, img: HTMLImageElement | null, portrait: boolean) {
     const k = ease(seg(p, 0.8, 1));
     const cam: Cam = {
-      yaw: lerp(0.15, 0.32, k),
-      pitch: lerp(0.18, 0.3, k),
-      dist: lerp(portrait ? 9 : 6.5, portrait ? 15 : 12.5, k),
-      ty: lerp(1.2, 1.6, k),
+      yaw: lerp(0.12, 0.3, k),
+      pitch: lerp(0.1, 0.2, k),
+      dist: lerp(portrait ? 13 : 9.5, portrait ? 21 : 16, k),
+      ty: lerp(1.1, 1.7, k),
       f: Math.min(w, h) * (portrait ? 1.3 : 1.1),
       cx: portrait ? w * 0.5 : w * 0.4,
       cy: h * (portrait ? 0.5 : 0.52),
     };
-    const horizon = project(cam, 0, 0, -60).y;
+    // kamera menghadap +z: cakrawala = titik jauh di +z
+    const horizon = clamp(project(cam, 0, 0, 80).y, h * 0.18, h * 0.8);
     const sky = g.createLinearGradient(0, 0, 0, horizon);
     sky.addColorStop(0, "#0f2a34");
     sky.addColorStop(0.45, "#6b3a3a");
@@ -651,6 +657,13 @@ export function createLiteScene(monoFont: string) {
           g.arc(w / 2, h / 2, Math.max(0.1, R), 0, Math.PI * 2);
           g.clip();
           sceneC(g, w, h, p, t, portrait, anchors);
+          // isi portal: cahaya layar yang memudar memperlihatkan jalur sirkuit
+          const pg = g.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, Math.max(1, R));
+          pg.addColorStop(0, `rgba(235,252,255,${0.95 * (1 - portal)})`);
+          pg.addColorStop(0.7, `rgba(140,230,250,${0.55 * (1 - portal)})`);
+          pg.addColorStop(1, `rgba(140,230,250,${0.15 * (1 - portal)})`);
+          g.fillStyle = pg;
+          g.fillRect(0, 0, w, h);
           g.restore();
           g.strokeStyle = `rgba(190,245,255,${1 - portal})`;
           g.lineWidth = 3 + portal * 10;
