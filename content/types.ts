@@ -19,12 +19,25 @@ export type Profile = {
 
 export type Skills = Record<string, string[]>;
 
+/** Kelompok teknologi, dipakai indeks Teknologi untuk menautkan ke proyek terkait. */
+export type TechGroup = "web" | "db" | "ai" | "iot";
+
+/** Gaya pratinjau kartu proyek unggulan (miniatur UI berkode, bukan ilustrasi palsu). */
+export type PreviewKind = "flood" | "pos" | "magnet";
+
 export type PortfolioItem = {
     title: string;
+    /** Nama pendek untuk kartu, mis. "FloodWatch". */
+    short?: string;
+    /** Satu frasa ringkas di bawah nama kartu, mis. "Pemantauan banjir". */
+    tagline?: string;
     description: string;
     tech: string[];
     link: string;
     category?: string;
+    groups?: TechGroup[];
+    preview?: PreviewKind;
+    /** Screenshot asli (opsional). Bila diisi, menggantikan pratinjau berkode. */
     image?: string;
 };
 

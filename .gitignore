@@ -1,4 +1,4 @@
-﻿node_modules/
+node_modules/
 *.log
 .next
 .env*.local
@@ -17,5 +17,3 @@ test-results/
 *.tsbuildinfo
 tmp_*
 
-# frame dummy CinematicSequence (node scripts/make-placeholder-frames.mjs)
-public/sequence-placeholder/
