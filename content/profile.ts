@@ -25,4 +25,9 @@ export default {
     "IoT Integration",
     "Applied Machine Learning",
   ],
+  images: [
+    "/images/profile/1684492584589.jpg",
+    "/images/profile/IMG-20250830-WA0016%20%283%29.jpg.webp",
+    "/images/profile/IMG_20260109_132330.jpg.webp",
+  ],
 } as Profile;

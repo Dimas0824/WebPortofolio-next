@@ -1,11 +1,23 @@
 "use client";
+import { useEffect } from "react";
 
-export default function V2Error({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
-    return (
-        <div className="flex min-h-[60vh] flex-col items-center justify-center px-6 py-24 text-center">
-            <p aria-hidden className="font-v2-display text-7xl font-black uppercase text-v2-coral">Nge-hang.</p>
-            <p className="mt-4 max-w-sm font-v2-mono text-sm text-v2-muted">{error.message || "Terjadi galat. Coba lagi."}</p>
-            <button onClick={reset} className="v2-notch mt-8 border border-v2-hairline px-8 py-4 font-v2-display text-lg font-bold uppercase text-v2-ink hover:bg-v2-ink hover:text-v2-canvas">Coba lagi</button>
-        </div>
-    );
+/**
+ * Error tingkat halaman: TIDAK menampilkan apa pun ke pengunjung (keputusan pemilik situs).
+ * Coba pulihkan sekali (reset), lalu muat ulang halaman sekali; galat dicatat ke konsol saja.
+ */
+export default function Error({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
+    useEffect(() => {
+        console.error(error);
+        const key = "samid-error-retry";
+        let n = 0;
+        try {
+            n = Number(sessionStorage.getItem(key) || "0");
+            sessionStorage.setItem(key, String(n + 1));
+            setTimeout(() => sessionStorage.removeItem(key), 10000);
+        } catch {}
+        if (n === 0) reset();
+        else if (n === 1) location.reload();
+    }, [error, reset]);
+
+    return null;
 }

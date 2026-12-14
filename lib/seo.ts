@@ -1,6 +1,6 @@
 import profile from "@/content/profile";
 import skills from "@/content/skills";
-import { getWorks } from "@/lib/v2/data";
+import { getWorks } from "@/lib/data";
 import { SITE_URL } from "@/lib/site-url";
 
 export const SITE_NAME = "Irsyad Dimas";
@@ -51,10 +51,10 @@ export function buildJsonLd() {
         "@id": personId,
         name: SITE_NAME,
         alternateName: ["Muhammad Irsyad Dimas Abdillah", "Samid"],
-        jobTitle: profile.title,
+        jobTitle: "Full-stack Developer",
         description: profile.bio,
         url: SITE_URL,
-        image: `${SITE_URL}/images/v2/maskot.png`,
+        image: `${SITE_URL}/images/profile/IMG_20260109_132330.jpg.webp`,
         email: `mailto:${profile.contacts.email}`,
         nationality: { "@type": "Country", name: "Indonesia" },
         knowsAbout: KNOWS_ABOUT,

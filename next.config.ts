@@ -17,7 +17,6 @@ const nextConfig: NextConfig = {
   outputFileTracingRoot: __dirname,
   poweredByHeader: false,
   images: {
-    // AVIF dulu (maskot.png 351KB -> ±30-50KB), WebP sebagai fallback
     formats: ["image/avif", "image/webp"],
     minimumCacheTTL: 60 * 60 * 24 * 30,
     deviceSizes: [360, 480, 640, 828, 1080, 1280, 1920],
@@ -29,9 +28,9 @@ const nextConfig: NextConfig = {
         headers: addSecurityHeaders(),
       },
       {
-        // font tidak berganti nama tanpa deploy -> boleh di-cache lama
-        source: "/fonts/:path*",
-        headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
+        // video & gambar maskot: ganti nama file bila isinya berubah
+        source: "/media/:path*",
+        headers: [{ key: "Cache-Control", value: "public, max-age=2592000, stale-while-revalidate=86400" }],
       },
       {
         source: "/(images|favico)/:path*",
