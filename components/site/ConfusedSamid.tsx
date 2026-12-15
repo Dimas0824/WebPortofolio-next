@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { isMotionPaused } from "@/lib/mascot";
 import { canPlayMascot, isStaticMode } from "@/lib/media";
 import AlphaVideo from "./AlphaVideo";
 import Safe from "./Safe";
@@ -16,7 +17,7 @@ export default function ConfusedSamid({ className = "" }: { className?: string }
         <div aria-hidden className={`relative ${className}`}>
             {video ? (
                 <Safe fallback={still}>
-                    <AlphaVideo src="/media/samid-bingung.mp4" poster={STILL} autoPlay loop className="absolute inset-0" />
+                    <AlphaVideo src="/media/samid-bingung.mp4" poster={STILL} autoPlay={!isMotionPaused()} loop className="absolute inset-0" />
                 </Safe>
             ) : (
                 still

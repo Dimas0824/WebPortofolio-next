@@ -75,3 +75,17 @@ export function kindOf(w: Work): KindId {
     const g = w.groups?.[0];
     return g === "web" || g === "iot" || g === "ai" ? g : "other";
 }
+
+/** label teknologi keycap -> nama di data proyek ("Laravel" cocok dengan "Laravel 11", "ESP32" dengan "ESP32-C6") */
+export function usesTech(w: PortfolioItem, label: string) {
+    const l = label.toLowerCase();
+    return w.tech.some((t) => {
+        const s = t.toLowerCase();
+        return s === l || (s.startsWith(l) && /[\s\-0-9]/.test(s.charAt(l.length)));
+    });
+}
+
+/** Pesan antarseksi: Teknologi -> arsip proyek (saring kategori / teknologi), dan arsip -> Teknologi (kembali). */
+export const FILTER_EVENT = "proyek:filter";
+export const TECH_SELECT_EVENT = "teknologi:select";
+export type FilterDetail = { group?: TechGroup; tech?: string; from?: TechGroup };

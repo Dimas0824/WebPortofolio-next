@@ -1,13 +1,15 @@
 "use client";
 import gsap from "gsap";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import projectsData from "@/content/projects";
 import type { TechGroup } from "@/content/types";
 import { BRAND } from "@/lib/brand-icons";
-import { TECH } from "@/lib/data";
+import { FILTER_EVENT, type FilterDetail, TECH, TECH_SELECT_EVENT, usesTech } from "@/lib/data";
 import { isStaticMode } from "@/lib/media";
-import { FILTER_EVENT } from "./Projects";
 import Split from "./Split";
-import { ArrowNE, ArrowRight, Dot, Glint } from "./ui";
+import { ArrowRight, ArrowUp, Dot } from "./ui";
+
+const openArchive = (detail: FilterDetail) => window.dispatchEvent(new CustomEvent<FilterDetail>(FILTER_EVENT, { detail }));
 
 const ROT = ["-7deg", "6deg", "5deg", "-4deg"];
 const OFFSET = ["translate(0%,0%)", "translate(8%,10%)", "translate(-4%,-2%)", "translate(4%,6%)"];
@@ -39,15 +41,35 @@ export default function Tech() {
         }
         busy.current?.kill();
         busy.current = gsap.to(els, {
-            y: 40,
-            rotationX: -50,
+            y: 30,
+            rotationX: -40,
             autoAlpha: 0,
-            duration: 0.28,
+            duration: 0.22,
             ease: "power2.in",
-            stagger: 0.04,
+            stagger: 0.05,
             onComplete: () => setShown(id),
         });
     };
+
+    // dari arsip proyek: "Kembali ke Teknologi" memilih kategori asal
+    const chooseRef = useRef(choose);
+    chooseRef.current = choose;
+    useEffect(() => {
+        const on = (e: Event) => chooseRef.current((e as CustomEvent<TechGroup>).detail);
+        window.addEventListener(TECH_SELECT_EVENT, on);
+        return () => window.removeEventListener(TECH_SELECT_EVENT, on);
+    }, []);
+
+    // jumlah proyek per teknologi (sumber data sama dengan arsip); 0 = keycap hanya label
+    const counts = useMemo(() => {
+        const m = new Map<string, number>();
+        for (const t of TECH)
+            for (const k of t.keys) {
+                const label = k === "sqlserver" ? SQLSERVER.label : BRAND[k].label;
+                m.set(label, projectsData.filter((p) => usesTech(p, label)).length);
+            }
+        return m;
+    }, []);
 
     useEffect(() => {
         if (first.current) {
@@ -57,13 +79,13 @@ export default function Tech() {
         const els = keys.current.filter(Boolean);
         gsap.fromTo(
             els,
-            { y: -60, rotationX: 60, autoAlpha: 0 },
-            { y: 0, rotationX: 0, autoAlpha: 1, duration: 0.9, ease: "back.out(2.2)", stagger: 0.07, transformPerspective: 700 },
+            { y: -40, rotationX: 45, autoAlpha: 0 },
+            { y: 0, rotationX: 0, autoAlpha: 1, duration: 0.6, ease: "back.out(1.8)", stagger: 0.05, transformPerspective: 700 },
         );
     }, [shown]);
 
     return (
-        <section id="teknologi" aria-labelledby="teknologi-title" className="relative mx-auto max-w-[1440px] px-5 py-20 md:px-10 md:py-28">
+        <section id="teknologi" aria-labelledby="teknologi-title" className="wrap relative py-20 md:py-28">
             <div className="grid items-center gap-12 md:grid-cols-[1fr_1fr] md:gap-10">
                 <div>
                     <div className="relative w-fit">
@@ -72,7 +94,6 @@ export default function Tech() {
                                 <Dot />
                             </Split>
                         </h2>
-                        <Glint className="-right-9 -top-2" size={24} />
                     </div>
                     <div role="tablist" aria-label="Kategori teknologi" aria-orientation="vertical" className="mt-8 max-w-[30rem]">
                         {TECH.map((t, i) => {
@@ -95,8 +116,8 @@ export default function Tech() {
                                         document.getElementById(`tab-${n.id}`)?.focus();
                                     }}
                                     data-rv
-                                    className={`group flex w-full items-center justify-between border-b border-ivory/15 py-3 text-left text-[clamp(1.7rem,2.9vw,2.7rem)] font-extrabold leading-[1.1] tracking-tight transition-colors last:border-b-0 md:py-3.5 ${
-                                        on ? "text-orange" : "text-ivory hover:text-ivory/75"
+                                    className={`group flex w-full items-center justify-between border-b border-hairline py-3 text-left text-[clamp(1.7rem,2.9vw,2.7rem)] font-extrabold leading-[1.1] tracking-tight transition-colors last:border-b-0 md:py-3.5 ${
+                                        on ? "text-orange" : "text-ivory hover:text-orange"
                                     }`}
                                 >
                                     <span className={`transition-transform duration-500 ease-out-expo ${on ? "translate-x-0" : "group-hover:translate-x-2"}`}>{t.label}</span>
@@ -110,27 +131,47 @@ export default function Tech() {
                 </div>
 
                 <div id="tech-panel" role="tabpanel" aria-labelledby={`tab-${cat}`} className="relative">
-                    <Glint className="bottom-[16%] right-[4%]" size={24} delay={1.1} />
                     <ul className="mx-auto grid w-[min(88%,25rem)] grid-cols-2 gap-[8%] p-[5%]" aria-label={`Teknologi ${visible.label}`}>
                         {visible.keys.map((k, i) => {
                             const b = k === "sqlserver" ? SQLSERVER : BRAND[k];
+                            const n = counts.get(b.label) ?? 0;
+                            const face = (
+                                <div className="relative z-10 flex h-full flex-col items-center justify-center gap-[6%] pb-[4%]">
+                                    <svg viewBox="0 0 24 24" className="h-[34%] w-[34%]" aria-hidden>
+                                        <path d={b.path} fill={b.hex === "#000000" ? "#111" : b.hex} />
+                                    </svg>
+                                    <span className="text-[clamp(0.8rem,1.25vw,1.1rem)] font-extrabold tracking-tight text-[#1b1d1c]">{b.label}</span>
+                                    {n > 0 && (
+                                        <span className="text-[clamp(0.62rem,0.8vw,0.75rem)] font-bold text-[#5a5640]">
+                                            {n} proyek
+                                        </span>
+                                    )}
+                                </div>
+                            );
+                            const style = { transform: `rotate(${ROT[i]})`, ["--rot" as string]: `rotate(${ROT[i]})` };
                             return (
                                 <li key={i} style={{ transform: OFFSET[i] }}>
-                                    <div data-float>
-                                        <div
-                                            ref={(el) => {
-                                                keys.current[i] = el;
-                                            }}
-                                        >
-                                            <div className="keycap aspect-square" style={{ transform: `rotate(${ROT[i]})`, ["--rot" as string]: `rotate(${ROT[i]})` }}>
-                                                <div className="relative z-10 flex h-full flex-col items-center justify-center gap-[6%] pb-[4%]">
-                                                    <svg viewBox="0 0 24 24" className="h-[34%] w-[34%]" aria-hidden>
-                                                        <path d={b.path} fill={b.hex === "#000000" ? "#111" : b.hex} />
-                                                    </svg>
-                                                    <span className="text-[clamp(0.8rem,1.25vw,1.1rem)] font-extrabold tracking-tight text-[#1b1d1c]">{b.label}</span>
-                                                </div>
+                                    <div
+                                        ref={(el) => {
+                                            keys.current[i] = el;
+                                        }}
+                                    >
+                                        {n > 0 ? (
+                                            // hanya bila ada proyek yang benar-benar memakai teknologi ini
+                                            <button
+                                                type="button"
+                                                onClick={() => openArchive({ tech: b.label, from: cat })}
+                                                aria-label={`${b.label}: lihat ${n} proyek`}
+                                                className="keycap is-link block aspect-square w-full"
+                                                style={style}
+                                            >
+                                                {face}
+                                            </button>
+                                        ) : (
+                                            <div className="keycap aspect-square" style={style}>
+                                                {face}
                                             </div>
-                                        </div>
+                                        )}
                                     </div>
                                 </li>
                             );
@@ -139,10 +180,10 @@ export default function Tech() {
                     <div className="mt-6 flex justify-center">
                         <button
                             type="button"
-                            onClick={() => window.dispatchEvent(new CustomEvent(FILTER_EVENT, { detail: cat }))}
+                            onClick={() => openArchive({ group: cat, from: cat })}
                             className="link-u text-[clamp(1rem,1.2vw,1.15rem)] text-ivory"
                         >
-                            Lihat proyek {active.noun} <ArrowNE />
+                            Lihat proyek {active.noun} <ArrowUp />
                         </button>
                     </div>
                 </div>

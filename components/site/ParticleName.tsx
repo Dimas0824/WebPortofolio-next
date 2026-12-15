@@ -31,6 +31,27 @@ function hexToRgb(h: string) {
 }
 const mix = (a: number[], b: number[], t: number) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
 
+/** tekstur tinta cetak (Paper): bintik kertas yang "tidak kena tinta" + sedikit tinta pekat. Dibuat sekali. */
+let grainTile: HTMLCanvasElement | null = null;
+function grain() {
+    if (grainTile) return grainTile;
+    const c = document.createElement("canvas");
+    c.width = c.height = 180;
+    const g = c.getContext("2d")!;
+    const img = g.createImageData(180, 180);
+    for (let i = 0; i < img.data.length; i += 4) {
+        const r = Math.random();
+        if (r < 0.07) {
+            img.data.set([243, 239, 223, 40 + Math.random() * 70], i);
+        } else if (r > 0.975) {
+            img.data.set([40, 80, 82, 30 + Math.random() * 30], i);
+        }
+    }
+    g.putImageData(img, 0, 0);
+    grainTile = c;
+    return c;
+}
+
 class Engine {
     cvs: HTMLCanvasElement;
     ctx: CanvasRenderingContext2D;
@@ -47,6 +68,7 @@ class Engine {
     cache = new Map<string, Pts>();
     colors: string[] = [];
     grad: CanvasGradient | null = null;
+    grainPat: CanvasPattern | null = null;
     // partikel animasi
     n = 0;
     sx = new Float32Array(0);
@@ -122,6 +144,7 @@ class Engine {
         g.addColorStop(0.55, `rgb(${b.join(",")})`);
         g.addColorStop(1, `rgb(${c.join(",")})`);
         this.grad = g;
+        this.grainPat = css.getPropertyValue("--word-grain").trim() === "1" ? this.ctx.createPattern(grain(), "repeat") : null;
         this.cache.clear();
         this.hoverPts = null;
         this.onBox?.(this.box);
@@ -136,6 +159,14 @@ class Engine {
         ctx.textBaseline = "alphabetic";
         ctx.fillText(word, -m.width / 2, 0);
         ctx.restore();
+        // tinta: bintik hanya di atas huruf (source-atop), tidak menyentuh latar
+        if (this.grainPat && typeof style !== "string") {
+            ctx.save();
+            ctx.globalCompositeOperation = "source-atop";
+            ctx.fillStyle = this.grainPat;
+            ctx.fillRect(this.box.x - 20, this.box.y - 20, this.box.w + 40, this.box.h + 40);
+            ctx.restore();
+        }
     }
 
     sample(word: string): Pts {

@@ -1,51 +1,40 @@
 "use client";
 import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { TechGroup } from "@/content/types";
-import { KINDS, TECH, type Work, kindOf } from "@/lib/data";
+import { FILTER_EVENT, type FilterDetail, TECH, TECH_SELECT_EVENT, type Work, usesTech } from "@/lib/data";
 import { isStaticMode } from "@/lib/media";
-import { lockScroll, scrollToTarget, unlockScroll } from "@/lib/scroll";
+import { getLenis, lockScroll, scrollToTarget, unlockScroll } from "@/lib/scroll";
 import { PreviewArt, themeOf } from "./ProjectPreview";
 import Split from "./Split";
-import { ArrowNE, ArrowRight, Dot, Glint, IconX } from "./ui";
-
-export const FILTER_EVENT = "proyek:filter";
+import { ArrowNE, ArrowRight, ArrowUp, Dot, IconX } from "./ui";
 
 const GROUP_LABEL: Record<TechGroup, string> = Object.fromEntries(TECH.map((t) => [t.id, t.label])) as Record<TechGroup, string>;
-const pad = (n: number) => String(n + 1).padStart(2, "0");
+const groupsText = (w: Work) => (w.groups?.length ? w.groups.map((g) => GROUP_LABEL[g]).join(" · ") : "Lainnya");
 
-function Card({ w, i, onOpen }: { w: Work; i: number; onOpen: () => void }) {
+function Card({ w, onOpen }: { w: Work; onOpen: () => void }) {
     return (
         <article className="group relative">
             <div
-                className={`relative aspect-[16/11] overflow-hidden rounded-[22px] ${themeOf(w)} shadow-[0_30px_60px_-30px_rgb(0_0_0/0.7)] transition-transform duration-700 ease-out-expo group-hover:-translate-y-1.5`}
+                className={`on-dark relative aspect-[16/11] overflow-hidden rounded-[16px] ${themeOf(w)} shadow-[0_24px_50px_-30px_var(--shade)] transition-transform duration-300 ease-out-expo group-hover:-translate-y-1`}
             >
                 <PreviewArt work={w} />
-                <div aria-hidden className="absolute inset-0 rounded-[22px] shadow-[inset_0_0_0_1px_rgb(255_255_255/0.12),inset_0_1px_0_rgb(255_255_255/0.25)]" />
-                <span className="absolute left-4 top-4 rounded-full bg-black/25 px-3 py-1 font-mono text-xs font-bold tracking-wider text-white backdrop-blur-md">{pad(i)}</span>
+                <div aria-hidden className="absolute inset-0 rounded-[16px] shadow-[inset_0_0_0_1px_rgb(255_255_255/0.12),inset_0_1px_0_rgb(255_255_255/0.25)]" />
                 <span
                     aria-hidden
-                    className="absolute bottom-3.5 right-3.5 grid h-10 w-10 translate-y-3 scale-75 place-items-center rounded-full bg-orange text-ink opacity-0 shadow-lg transition-all duration-500 ease-spring group-hover:translate-y-0 group-hover:scale-100 group-hover:opacity-100"
+                    className="absolute bottom-3.5 right-3.5 grid h-10 w-10 place-items-center rounded-full bg-cta text-ink shadow-lg transition-transform duration-300 ease-spring group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
                 >
                     <ArrowNE className="h-4 w-4" />
                 </span>
             </div>
-            <div className="mt-4 flex items-start justify-between gap-3 px-1">
-                <div>
-                    <h3 className="text-[clamp(1.3rem,1.6vw,1.6rem)] font-extrabold leading-tight tracking-tight text-ivory">
-                        <button type="button" onClick={onOpen} aria-haspopup="dialog" className="inline-flex items-center gap-2 text-left after:absolute after:inset-0 after:content-['']">
-                            {w.short} <ArrowNE className="text-orange" />
-                        </button>
-                    </h3>
-                    <p className="mt-0.5 text-[clamp(0.95rem,1.05vw,1.05rem)] font-medium text-ivory/75">{w.tagline}</p>
-                </div>
-                <ul className="mt-2 hidden flex-wrap justify-end gap-1.5 xl:flex" aria-label="Teknologi">
-                    {w.tech.slice(0, 2).map((t) => (
-                        <li key={t} className="rounded-full border border-hairline px-2.5 py-1 text-xs font-semibold text-muted">
-                            {t}
-                        </li>
-                    ))}
-                </ul>
+            <div className="mt-4 px-1">
+                <h3 className="text-[clamp(1.3rem,1.6vw,1.6rem)] font-extrabold leading-tight tracking-tight text-ivory">
+                    <button type="button" onClick={onOpen} aria-haspopup="dialog" className="inline-flex items-center gap-2 text-left after:absolute after:inset-0 after:content-['']">
+                        {w.short} <ArrowNE className="text-orange" />
+                    </button>
+                </h3>
+                <p className="mt-0.5 text-[clamp(0.95rem,1.05vw,1.05rem)] font-medium text-ivory/80">{w.tagline}</p>
             </div>
         </article>
     );
@@ -55,70 +44,75 @@ export default function Projects({ featured, all }: { featured: Work[]; all: Wor
     const [openId, setOpenId] = useState<string | null>(null);
     const [archive, setArchive] = useState(false);
     const [filter, setFilter] = useState<TechGroup | null>(null);
+    const [tech, setTech] = useState<string | null>(null);
+    const [from, setFrom] = useState<TechGroup | null>(null);
     const dialog = useRef<HTMLDialogElement>(null);
     const lastFocus = useRef<HTMLElement | null>(null);
+    const title = useRef<HTMLDivElement>(null);
+    const toggleBtn = useRef<HTMLButtonElement>(null);
+    const body = useRef<HTMLDivElement>(null);
+    const entering = useRef(false);
 
     const open = all.find((w) => w.id === openId) ?? null;
-    const indexOf = (w: Work) => all.indexOf(w);
 
-    // mode "semua proyek": kartu ke-3 keluar -> panel daftar masuk menggantikannya (dan sebaliknya)
-    const card3 = useRef<HTMLLIElement>(null);
-    const panel = useRef<HTMLLIElement>(null);
-    const entering = useRef<"panel" | "card" | null>(null);
-    const busy = useRef(false);
-    const archiveRef = useRef(archive);
-    archiveRef.current = archive;
-
-    const setArchiveAnim = (v: boolean) => {
-        if (v === archiveRef.current || busy.current) return;
-        if (isStaticMode()) {
-            setArchive(v);
-            return;
+    /** pastikan judul galeri terlihat (tanpa menggeser bila sudah tampak) */
+    const toTitle = (done?: () => void) => {
+        const t = title.current;
+        if (!t) return done?.();
+        const r = t.getBoundingClientRect();
+        if (r.top >= 56 && r.top < innerHeight * 0.5) return done?.();
+        const lenis = getLenis();
+        if (lenis && !isStaticMode()) lenis.scrollTo(t, { offset: -96, duration: 0.7, onComplete: () => done?.() });
+        else {
+            window.scrollTo({ top: r.top + window.scrollY - 96 });
+            done?.();
         }
-        busy.current = true;
-        const out = v ? card3.current : panel.current;
-        gsap.to(out, {
-            autoAlpha: 0,
-            y: v ? 24 : 0,
-            x: v ? 0 : 50,
-            scale: v ? 0.94 : 1,
-            duration: 0.32,
-            ease: "power2.in",
-            onComplete: () => {
-                entering.current = v ? "panel" : "card";
-                setArchive(v);
-            },
-        });
+    };
+
+    const showArchive = (v: boolean) => {
+        if (v === archive) return;
+        if (v) {
+            entering.current = true;
+            setArchive(true);
+            toTitle();
+        } else {
+            // gulir ke judul DULU, baru daftar menyusut -> tidak ada lompatan mendadak
+            toTitle(() => {
+                setArchive(false);
+                setFrom(null);
+                requestAnimationFrame(() => toggleBtn.current?.focus({ preventScroll: true }));
+            });
+        }
     };
 
     useLayoutEffect(() => {
-        const which = entering.current;
-        if (!which) return;
-        entering.current = null;
-        const done = () => {
-            busy.current = false;
-        };
-        if (which === "panel" && panel.current) {
-            gsap.set(card3.current, { clearProps: "transform" });
-            gsap.fromTo(panel.current, { autoAlpha: 0, x: 70 }, { autoAlpha: 1, x: 0, duration: 0.8, ease: "expo.out", onComplete: done });
-            gsap.fromTo(panel.current.querySelectorAll("li"), { autoAlpha: 0, y: 14 }, { autoAlpha: 1, y: 0, duration: 0.5, ease: "power3.out", stagger: 0.03, delay: 0.15 });
-        } else if (which === "card" && card3.current) {
-            gsap.fromTo(card3.current, { autoAlpha: 0, y: 30, scale: 0.94 }, { autoAlpha: 1, y: 0, scale: 1, duration: 0.8, ease: "expo.out", onComplete: done });
-        } else done();
+        // tinggi halaman berubah -> posisi pemicu reveal seksi di bawahnya dihitung ulang
+        ScrollTrigger.refresh();
+        if (!entering.current || !body.current || isStaticMode()) return;
+        entering.current = false;
+        gsap.fromTo(body.current, { autoAlpha: 0, y: 16 }, { autoAlpha: 1, y: 0, duration: 0.45, ease: "power3.out", clearProps: "transform,opacity,visibility" });
     }, [archive]);
 
-    // tautan dari seksi Teknologi: buka daftar, saring, gulir ke sana
+    // dari seksi Teknologi: buka daftar dengan kategori / teknologi yang sesuai
     useEffect(() => {
         const on = (e: Event) => {
-            setFilter((e as CustomEvent<TechGroup>).detail);
-            setArchiveAnimRef.current(true);
+            const d = (e as CustomEvent<FilterDetail>).detail ?? {};
+            setFilter(d.group ?? null);
+            setTech(d.tech ?? null);
+            setFrom(d.from ?? null);
+            entering.current = true;
+            setArchive(true);
             scrollToTarget("#proyek");
         };
         window.addEventListener(FILTER_EVENT, on);
         return () => window.removeEventListener(FILTER_EVENT, on);
     }, []);
-    const setArchiveAnimRef = useRef(setArchiveAnim);
-    setArchiveAnimRef.current = setArchiveAnim;
+
+    const backToTech = () => {
+        if (from) window.dispatchEvent(new CustomEvent(TECH_SELECT_EVENT, { detail: from }));
+        scrollToTarget("#teknologi");
+        setTimeout(() => document.getElementById(`tab-${from ?? "web"}`)?.focus({ preventScroll: true }), 80);
+    };
 
     useEffect(() => {
         const d = dialog.current;
@@ -135,134 +129,165 @@ export default function Projects({ featured, all }: { featured: Work[]; all: Wor
         setOpenId(null);
         unlockScroll();
         document.documentElement.style.overflow = "";
-        lastFocus.current?.focus();
+        lastFocus.current?.focus({ preventScroll: true });
     };
 
-    const groups = useMemo(() => {
-        const list = filter ? all.filter((w) => w.groups?.includes(filter)) : all;
-        return KINDS.map((k) => ({ ...k, items: list.filter((w) => kindOf(w) === k.id) })).filter((g) => g.items.length);
-    }, [all, filter]);
-    const count = groups.reduce((n, g) => n + g.items.length, 0);
+    const list = useMemo(() => all.filter((w) => (!filter || w.groups?.includes(filter)) && (!tech || usesTech(w, tech))), [all, filter, tech]);
+
+    const resetFilters = () => {
+        setFilter(null);
+        setTech(null);
+    };
 
     return (
-        <section id="proyek" aria-labelledby="proyek-title" className="relative mx-auto max-w-[1440px] px-5 py-20 md:px-10 md:py-28">
-            <div className="relative w-fit">
+        <section id="proyek" aria-labelledby="proyek-title" className="wrap relative py-20 md:py-28">
+            <div ref={title} className="flex flex-wrap items-end justify-between gap-x-8 gap-y-5">
                 <h2 id="proyek-title" className="display h-section text-ivory">
                     <Split text="Proyek pilihan">
                         <Dot />
                     </Split>
                 </h2>
-                <Glint className="-right-8 -top-4" size={26} />
-            </div>
-
-            <ul className="mt-10 grid gap-x-5 gap-y-10 sm:grid-cols-2 md:mt-12 lg:grid-cols-3 lg:gap-x-7">
-                {featured.map((w, i) => (
-                    <li key={w.id} ref={i === 2 ? card3 : undefined} data-rv className={i === 2 && archive ? "hidden" : ""}>
-                        <Card w={w} i={i} onOpen={() => setOpenId(w.id)} />
-                    </li>
-                ))}
-
-                {/* panel semua proyek: menggantikan kartu ke-3, dikelompokkan per jenis */}
-                <li ref={panel} className={`${archive ? "" : "hidden"} relative sm:col-span-2 lg:col-span-1 lg:col-start-3 lg:row-start-1`}>
-                    <div
-                        id="proyek-arsip"
-                        className="flex max-h-[72svh] flex-col overflow-hidden rounded-[22px] border border-hairline bg-petrol-deep shadow-[0_30px_60px_-30px_rgb(0_0_0/0.7)] lg:absolute lg:inset-0 lg:max-h-none"
-                    >
-                        <div className="flex items-center justify-between gap-3 px-5 pt-4">
-                            <p className="text-[1.05rem] font-extrabold text-ivory">
-                                Semua proyek <span className="font-semibold text-muted">({count})</span>
-                            </p>
-                            <button
-                                type="button"
-                                onClick={() => setArchiveAnim(false)}
-                                aria-label="Tutup daftar proyek"
-                                className="grid h-9 w-9 place-items-center rounded-full bg-white/5 text-ivory transition-colors hover:bg-orange hover:text-ink"
-                            >
-                                <IconX />
-                            </button>
-                        </div>
-                        <div role="group" aria-label="Saring menurut teknologi" className="no-scrollbar flex shrink-0 gap-1.5 overflow-x-auto px-5 pb-3 pt-3">
-                            {[null, ...TECH.map((t) => t.id)].map((g) => (
-                                <button
-                                    key={g ?? "all"}
-                                    type="button"
-                                    onClick={() => setFilter(g)}
-                                    aria-pressed={filter === g}
-                                    className={`pill shrink-0 px-3 py-1.5 text-[0.78rem] ${filter === g ? "bg-pill-active text-ivory" : "bg-pill/60 text-ivory/80 hover:bg-pill"}`}
-                                >
-                                    {g ? GROUP_LABEL[g] : "Semua"}
-                                </button>
-                            ))}
-                        </div>
-                        <div data-lenis-prevent className="min-h-0 flex-1 overflow-y-auto overscroll-contain border-t border-hairline px-2 pb-3">
-                            {groups.map((g) => (
-                                <div key={g.id} role="group" aria-label={g.label}>
-                                    <p className="sticky top-0 z-10 flex items-center justify-between bg-petrol-deep px-3 pb-1.5 pt-3 text-[0.68rem] font-extrabold uppercase tracking-[0.18em] text-orange">
-                                        {g.label}
-                                        <span className="font-mono text-muted">{String(g.items.length).padStart(2, "0")}</span>
-                                    </p>
-                                    <ul>
-                                        {g.items.map((w) => (
-                                            <li key={w.id} className="group relative flex items-center gap-3 rounded-xl px-3 py-2.5 transition-colors hover:bg-white/[0.05]">
-                                                <span className="w-6 shrink-0 font-mono text-[0.7rem] text-muted">{pad(indexOf(w))}</span>
-                                                <span className="min-w-0 flex-1">
-                                                    <button
-                                                        type="button"
-                                                        onClick={() => setOpenId(w.id)}
-                                                        aria-haspopup="dialog"
-                                                        className="block truncate text-left text-[0.98rem] font-extrabold text-ivory after:absolute after:inset-0 after:content-['']"
-                                                    >
-                                                        {w.short}
-                                                    </button>
-                                                    <span className="block truncate text-[0.8rem] text-ivory/60">{w.tagline}</span>
-                                                </span>
-                                                <span aria-hidden className="text-orange transition-transform duration-500 ease-out-expo group-hover:translate-x-1">
-                                                    <ArrowRight />
-                                                </span>
-                                            </li>
-                                        ))}
-                                    </ul>
-                                </div>
-                            ))}
-                        </div>
-                    </div>
-                </li>
-            </ul>
-
-            <div className="mt-10 flex justify-center md:justify-end">
+                {/* satu tombol pengubah: posisinya tetap di dekat judul pada kedua keadaan */}
                 <button
+                    ref={toggleBtn}
                     type="button"
-                    onClick={() => setArchiveAnim(!archive)}
+                    onClick={() => showArchive(!archive)}
                     aria-expanded={archive}
-                    aria-controls="proyek-arsip"
-                    className="group inline-flex items-center gap-2.5 rounded-full border border-hairline py-1.5 pl-5 pr-1.5 text-[clamp(0.95rem,1.1vw,1.05rem)] font-bold text-ivory transition-colors hover:border-orange/60 hover:text-white"
+                    aria-controls="proyek-isi"
+                    className="group mb-1 inline-flex min-h-11 items-center gap-2.5 rounded-full border border-hairline py-1.5 pl-5 pr-1.5 text-[clamp(0.95rem,1.1vw,1.05rem)] font-bold text-ivory transition-colors hover:border-orange/60 hover:text-strong"
                 >
-                    {archive ? "Kembali ke 3 sorotan" : `Semua proyek (${all.length})`}
-                    <span className={`grid h-8 w-8 place-items-center rounded-full bg-orange text-ink transition-transform duration-500 ease-spring ${archive ? "rotate-[225deg]" : "group-hover:rotate-45"}`}>
+                    {archive ? "Kembali ke pilihan" : `Semua proyek (${all.length})`}
+                    <span className={`grid h-8 w-8 place-items-center rounded-full bg-cta text-ink transition-transform duration-300 ease-spring ${archive ? "rotate-[225deg]" : "group-hover:rotate-45"}`}>
                         <ArrowNE className="h-3.5 w-3.5" />
                     </span>
                 </button>
             </div>
 
+            <div id="proyek-isi" ref={body} className="mt-10 md:mt-12">
+                {/* pilihan tetap terpasang (status reveal GSAP terjaga), hanya disembunyikan */}
+                <ul hidden={archive} className="grid gap-x-5 gap-y-10 sm:grid-cols-2 lg:grid-cols-3 lg:gap-x-7">
+                        {featured.map((w, i) => (
+                            <li key={w.id} data-rv className={i === 2 ? "sm:col-span-2 sm:mx-auto sm:w-[calc(50%_-_0.625rem)] lg:col-span-1 lg:mx-0 lg:w-auto" : ""}>
+                                <Card w={w} onOpen={() => setOpenId(w.id)} />
+                            </li>
+                        ))}
+                </ul>
+                {archive && (
+                    <div aria-labelledby="arsip-title" role="region">
+                        <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-3">
+                            <h3 id="arsip-title" className="text-[clamp(1.25rem,1.8vw,1.6rem)] font-extrabold text-ivory">
+                                Semua proyek <span className="font-semibold text-muted">({all.length})</span>
+                            </h3>
+                            {from && (
+                                <button type="button" onClick={backToTech} className="link-u text-[0.95rem] text-ivory">
+                                    <ArrowUp className="mr-1" /> Kembali ke Teknologi · {GROUP_LABEL[from]}
+                                </button>
+                            )}
+                        </div>
+
+                        <div role="group" aria-label="Saring menurut kategori" className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-1">
+                            {[null, ...TECH.map((t) => t.id)].map((g) => {
+                                const on = filter === g && !tech;
+                                return (
+                                    <button
+                                        key={g ?? "all"}
+                                        type="button"
+                                        onClick={() => {
+                                            setFilter(g);
+                                            setTech(null);
+                                        }}
+                                        aria-pressed={on}
+                                        className={`min-h-11 border-b-2 py-2 text-[1rem] font-bold transition-colors ${
+                                            on ? "border-orange text-ivory" : "border-transparent text-muted hover:border-hairline hover:text-ivory"
+                                        }`}
+                                    >
+                                        {g ? GROUP_LABEL[g] : "Semua"}
+                                    </button>
+                                );
+                            })}
+                            {tech && (
+                                <button
+                                    type="button"
+                                    onClick={() => setTech(null)}
+                                    className="inline-flex min-h-9 items-center gap-2 rounded-full border border-hairline px-3 text-[0.9rem] font-bold text-ivory hover:border-orange/60"
+                                    aria-label={`Hapus saringan teknologi ${tech}`}
+                                >
+                                    Teknologi: {tech} <IconX className="h-3.5 w-3.5" />
+                                </button>
+                            )}
+                        </div>
+
+                        <p className="mt-3 text-[0.9rem] text-muted" aria-live="polite">
+                            {list.length === all.length ? `Menampilkan semua ${all.length} proyek` : `Menampilkan ${list.length} dari ${all.length} proyek`}
+                            {tech ? ` dengan ${tech}` : ""}
+                            {filter ? ` · ${GROUP_LABEL[filter]}` : ""}
+                        </p>
+
+                        {list.length ? (
+                            <ul className="mt-4 border-t border-hairline">
+                                {list.map((w) => (
+                                    <li key={w.id} className="group relative grid grid-cols-[1fr_auto] items-center gap-x-6 gap-y-0.5 border-b border-hairline py-4 md:grid-cols-[minmax(11rem,16rem)_1fr_minmax(8rem,12rem)_auto]">
+                                        <h4 className="text-[1.08rem] font-extrabold text-ivory">
+                                            <button
+                                                type="button"
+                                                onClick={() => setOpenId(w.id)}
+                                                aria-haspopup="dialog"
+                                                className="text-left after:absolute after:inset-0 after:content-[''] group-hover:text-orange"
+                                            >
+                                                {w.short}
+                                            </button>
+                                        </h4>
+                                        <p className="col-start-1 row-start-2 text-[0.95rem] text-ivory/80 md:col-start-2 md:row-start-1">{w.tagline}</p>
+                                        <p className="hidden text-[0.85rem] font-semibold text-muted md:block">{groupsText(w)}</p>
+                                        <span aria-hidden className="col-start-2 row-span-2 row-start-1 inline-flex items-center gap-1.5 text-[0.9rem] font-bold text-orange md:col-start-4 md:row-span-1">
+                                            <span className="hidden sm:inline">Detail</span>
+                                            <ArrowRight className="transition-transform duration-200 group-hover:translate-x-1" />
+                                        </span>
+                                    </li>
+                                ))}
+                            </ul>
+                        ) : (
+                            <div className="mt-6 border-y border-hairline py-8">
+                                <p className="font-semibold text-ivory">Belum ada proyek yang cocok dengan saringan ini.</p>
+                                <button type="button" onClick={resetFilters} className="link-u mt-2 text-ivory">
+                                    Tampilkan semua proyek
+                                </button>
+                            </div>
+                        )}
+
+                        <div className="mt-8 flex flex-wrap items-center justify-between gap-4">
+                            <button type="button" onClick={() => showArchive(false)} className="link-u text-[1rem] text-ivory">
+                                <ArrowUp className="mr-1" /> Kembali ke pilihan
+                            </button>
+                            {from && (
+                                <button type="button" onClick={backToTech} className="link-u text-[1rem] text-ivory">
+                                    Kembali ke Teknologi · {GROUP_LABEL[from]}
+                                </button>
+                            )}
+                        </div>
+                    </div>
+                )}
+            </div>
+
             <dialog ref={dialog} className="sheet" data-lenis-prevent aria-labelledby="proyek-detail-title" onClose={close} onClick={(e) => e.target === e.currentTarget && close()}>
                 {open && (
                     <div className="grid min-h-full place-items-center p-3 md:p-8" onClick={(e) => e.target === e.currentTarget && close()}>
-                        <div className="sheet-panel relative grid w-full max-w-5xl overflow-hidden rounded-[26px] border border-hairline bg-petrol-hi shadow-[0_50px_100px_-30px_rgb(0_0_0/0.8)] md:grid-cols-[1.15fr_1fr]">
-                            <div className={`relative aspect-[16/11] md:aspect-auto md:min-h-[26rem] ${themeOf(open)}`}>
+                        <div className="sheet-panel relative grid w-full max-w-5xl overflow-hidden rounded-[20px] border border-hairline bg-petrol-hi shadow-[0_40px_90px_-30px_var(--shade)] md:grid-cols-[1.15fr_1fr]">
+                            <div className={`on-dark relative aspect-[16/11] md:aspect-auto md:min-h-[26rem] ${themeOf(open)}`}>
                                 <PreviewArt work={open} tilt={false} />
                             </div>
                             <div className="flex flex-col p-6 md:p-9">
-                                <p className="font-mono text-xs font-bold uppercase tracking-[0.2em] text-orange">
-                                    Proyek {pad(indexOf(open))}
-                                    {open.groups?.length ? ` · ${open.groups.map((g) => GROUP_LABEL[g]).join(" / ")}` : ""}
-                                </p>
+                                {open.groups?.length ? (
+                                    <p className="font-mono text-xs font-bold uppercase tracking-[0.2em] text-orange">{open.groups.map((g) => GROUP_LABEL[g]).join(" / ")}</p>
+                                ) : null}
                                 <h3 id="proyek-detail-title" className="mt-3 text-[clamp(1.5rem,2.3vw,2.2rem)] font-extrabold leading-[1.05] tracking-tight text-ivory">
                                     {open.title}
                                 </h3>
-                                <p className="mt-4 text-[0.98rem] leading-relaxed text-ivory/85">{open.description}</p>
-                                <ul className="mt-6 flex flex-wrap gap-2" aria-label="Teknologi">
+                                <p className="mt-4 text-[0.98rem] leading-relaxed text-ivory/90">{open.description}</p>
+                                <h4 className="mt-6 text-[0.78rem] font-extrabold uppercase tracking-[0.16em] text-muted">Teknologi</h4>
+                                <ul className="mt-2 flex flex-wrap gap-2">
                                     {open.tech.map((t) => (
-                                        <li key={t} className="rounded-full bg-petrol/70 px-3 py-1.5 text-sm font-semibold text-ivory/90">
+                                        <li key={t} className="rounded-full border border-hairline px-3 py-1.5 text-sm font-semibold text-ivory/90">
                                             {t}
                                         </li>
                                     ))}
@@ -271,7 +296,7 @@ export default function Projects({ featured, all }: { featured: Work[]; all: Wor
                                     <a href={open.link} target="_blank" rel="noopener noreferrer" className="pill pill-cta px-6 py-3 text-base">
                                         Buka repositori <ArrowNE />
                                     </a>
-                                    <button type="button" onClick={close} className="font-bold text-ivory/80 hover:text-ivory">
+                                    <button type="button" onClick={close} className="min-h-11 font-bold text-ivory/80 hover:text-ivory">
                                         Tutup
                                     </button>
                                 </div>
@@ -280,7 +305,7 @@ export default function Projects({ featured, all }: { featured: Work[]; all: Wor
                                 type="button"
                                 onClick={close}
                                 aria-label="Tutup detail proyek"
-                                className="absolute right-4 top-4 grid h-11 w-11 place-items-center rounded-full bg-black/30 text-white backdrop-blur-md transition-colors hover:bg-orange hover:text-ink"
+                                className="absolute right-4 top-4 grid h-11 w-11 place-items-center rounded-full bg-black/30 text-white backdrop-blur-md transition-colors hover:bg-cta hover:text-ink"
                             >
                                 <IconX />
                             </button>

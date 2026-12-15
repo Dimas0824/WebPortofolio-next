@@ -2,7 +2,7 @@
 import gsap from "gsap";
 import { useEffect, useRef, useState } from "react";
 import { isStaticMode } from "@/lib/media";
-import { THEME_EVENT, type Theme, currentTheme, toggleTheme } from "@/lib/theme";
+import { THEME_EVENT, type Theme, currentTheme, themeTargetLabel, toggleTheme } from "@/lib/theme";
 
 const NAV = [
     { id: "tentang", label: "Tentang" },
@@ -15,7 +15,7 @@ const NAV = [
 export default function Navbar() {
     const header = useRef<HTMLElement>(null);
     const [past, setPast] = useState(false);
-    const [theme, setTheme] = useState<Theme>("teal");
+    const [theme, setTheme] = useState<Theme>("dark");
     const [pressed, setPressed] = useState(false);
 
     useEffect(() => {
@@ -66,18 +66,19 @@ export default function Navbar() {
 
     return (
         <header ref={header} className="pointer-events-none fixed inset-x-0 top-0 z-50">
-            <nav aria-label="Navigasi utama" className="mx-auto flex h-16 max-w-[1600px] items-center justify-between px-4 md:h-[4.5rem] md:px-8">
+            {/* grid 3 kolom: pil selalu di tengah walau tag ID memanjang jadi "ID: SAMID" */}
+            <nav aria-label="Navigasi utama" className="mx-auto grid h-16 max-w-[1600px] grid-cols-[1fr_auto_1fr] items-center gap-3 px-4 md:h-[4.5rem] md:px-8">
                 {/* tag ID: memanjang jadi "ID: SAMID" saat hover */}
-                <a href="#top" aria-label="Ke atas: Irsyad Dimas" className="group pointer-events-auto shrink-0" data-magnet="0.2">
-                    <span className="idtag display display-wide inline-flex h-9 items-center bg-ivory px-3 text-[1.3rem] text-ink shadow-[0_6px_18px_-8px_rgb(0_0_0/0.6)] md:h-10 md:text-[1.5rem]">
+                <a href="#top" aria-label="Ke atas: Irsyad Dimas" className="group pointer-events-auto w-fit justify-self-start" data-magnet="0.2">
+                    <span className="idtag display display-wide inline-flex h-9 items-center bg-ivory px-3 text-[1.3rem] text-petrol shadow-[0_6px_18px_-8px_rgb(0_0_0/0.6)] md:h-10 md:text-[1.5rem]">
                         ID:
-                        <span className="inline-block max-w-0 overflow-hidden whitespace-nowrap text-orange transition-[max-width,margin] duration-500 ease-out-expo group-hover:ml-1.5 group-hover:max-w-[6em] group-focus-visible:ml-1.5 group-focus-visible:max-w-[6em]">
+                        <span className="inline-block max-w-0 overflow-hidden whitespace-nowrap pr-[0.05em] text-[var(--idtag-accent)] transition-[max-width,margin] duration-500 ease-out-expo group-hover:ml-1.5 group-hover:max-w-[4.2em] group-focus-visible:ml-1.5 group-focus-visible:max-w-[4.2em]">
                             Samid
                         </span>
                     </span>
                 </a>
 
-                <ul className={`hidden items-center gap-1.5 rounded-full border border-hairline bg-petrol-deep/40 p-1.5 backdrop-blur-md md:flex ${hide}`} aria-hidden={past}>
+                <ul className={`col-start-2 hidden items-center gap-1.5 rounded-full border border-hairline bg-petrol-deep/40 p-1.5 backdrop-blur-md md:flex ${hide}`} aria-hidden={past}>
                     {NAV.map((n, i) => (
                         <li key={n.id}>
                             <a
@@ -86,14 +87,14 @@ export default function Navbar() {
                                 data-magnet="0.25"
                                 className="navpill group pointer-events-auto relative inline-flex items-center gap-1.5 overflow-hidden rounded-full px-3.5 py-1.5 text-[0.85rem] font-bold text-ivory/90"
                             >
-                                <span aria-hidden className="font-mono text-[0.62rem] text-orange/90 transition-colors group-hover:text-ink">
+                                <span aria-hidden className="font-mono text-[0.62rem] text-orange transition-colors group-hover:text-petrol">
                                     {String(i + 1).padStart(2, "0")}
                                 </span>
                                 <span className="roll relative block overflow-hidden">
-                                    <span className="block transition-transform duration-500 ease-out-expo group-hover:-translate-y-full">{n.label}</span>
+                                    <span className="block transition-transform duration-300 ease-out-expo group-hover:-translate-y-full">{n.label}</span>
                                     <span
                                         aria-hidden
-                                        className="absolute inset-0 block translate-y-full text-ink transition-transform duration-500 ease-out-expo group-hover:translate-y-0"
+                                        className="absolute inset-0 block translate-y-full text-petrol transition-transform duration-300 ease-out-expo group-hover:translate-y-0"
                                     >
                                         {n.label}
                                     </span>
@@ -103,7 +104,7 @@ export default function Navbar() {
                     ))}
                 </ul>
 
-                <div className={`flex items-center gap-2.5 md:gap-3 ${hide}`}>
+                <div className={`col-start-3 flex items-center justify-self-end gap-2.5 md:gap-3 ${hide}`}>
                     {/* tombol tema: keycap mini, ditekan & ikon berputar */}
                     <span data-magnet="0.3" className="pointer-events-auto inline-block">
                         <button
@@ -114,11 +115,11 @@ export default function Navbar() {
                                 toggleTheme({ x: e.clientX, y: e.clientY });
                             }}
                             tabIndex={past ? -1 : 0}
-                            aria-label={dark ? "Ganti ke mode teal" : "Ganti ke mode gelap"}
-                            title={dark ? "Mode teal" : "Mode gelap"}
+                            aria-label={`Ganti ke ${themeTargetLabel(theme).toLowerCase()}`}
+                            title={themeTargetLabel(theme)}
                             className={`keycap-mini pointer-events-auto relative grid h-10 w-10 place-items-center md:h-11 md:w-11 ${pressed ? "is-pressed" : ""}`}
                         >
-                            <span className="relative z-10 grid h-5 w-5 place-items-center text-ink">
+                            <span className="relative z-10 grid h-5 w-5 place-items-center text-ink [html[data-theme=paper]_&]:text-[#f2efda]">
                                 <svg
                                     aria-hidden
                                     viewBox="0 0 24 24"
@@ -151,7 +152,7 @@ export default function Navbar() {
                             className="group pill pill-cta pointer-events-auto gap-2.5 py-1.5 pl-4 pr-1.5 text-[0.9rem] md:pl-5 md:text-[0.95rem]"
                         >
                             Kontak
-                            <span className="grid h-7 w-7 place-items-center rounded-full bg-ink text-orange transition-transform duration-500 ease-spring group-hover:rotate-45 md:h-8 md:w-8">
+                            <span className="grid h-7 w-7 place-items-center rounded-full bg-ink text-[#f2efda] transition-transform duration-300 ease-spring group-hover:rotate-45 md:h-8 md:w-8">
                                 <svg
                                     aria-hidden
                                     viewBox="0 0 24 24"

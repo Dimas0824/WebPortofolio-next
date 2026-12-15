@@ -2,10 +2,11 @@
 import gsap from "gsap";
 import { useCallback, useEffect, useRef, useState } from "react";
 import profile from "@/content/profile";
+import { MOTION_EVENT, isMotionPaused, setMotionPaused } from "@/lib/mascot";
 import { isStaticMode } from "@/lib/media";
 import { scrollToTarget } from "@/lib/scroll";
-import { THEME_EVENT, type Theme, currentTheme, toggleTheme } from "@/lib/theme";
-import { ArrowNE, IconX } from "./ui";
+import { THEME_EVENT, type Theme, currentTheme, themeTargetLabel, toggleTheme } from "@/lib/theme";
+import { ArrowNE, ArrowUp, IconX } from "./ui";
 
 const SECTIONS = [
     { id: "tentang", label: "Tentang" },
@@ -16,11 +17,22 @@ const SECTIONS = [
 ] as const;
 
 const pad = (n: number) => String(n + 1).padStart(2, "0");
+/** garis baca: seksi aktif = seksi terakhir yang judulnya sudah melewati 40% tinggi layar */
+const LINE = 0.4;
+
+/** ukuran kartu: ringkas di bawah 1024px supaya tidak menutupi konten */
+const sizes = () => {
+    const wide = innerWidth >= 1024;
+    return {
+        closed: wide ? { width: 112, height: 154 } : { width: 66, height: 92 },
+        open: wide ? { width: 290, height: 430 } : { width: Math.min(276, innerWidth - 24), height: 410 },
+    };
+};
 
 /**
  * Navigasi setelah hero: ID badge yang menggantung di lanyard.
- * Jatuh dari atas saat hero terlewati, berayun mengikuti kecepatan scroll,
- * barcode = progres halaman. Klik -> badge dibalik & membesar jadi menu.
+ * Satu indeks aktif mengendalikan nomor, nama bagian, tanda di menu, dan barcode.
+ * Seluruh kartu adalah tombol menu; dibuka -> kartu dibalik & melebar dari gantungan.
  */
 export default function LanyardNav() {
     const root = useRef<HTMLDivElement>(null);
@@ -29,201 +41,223 @@ export default function LanyardNav() {
     const num = useRef<HTMLSpanElement>(null);
     const firstItem = useRef<HTMLButtonElement>(null);
     const frontBtn = useRef<HTMLButtonElement>(null);
+    const menu = useRef<HTMLDivElement>(null);
     const [active, setActive] = useState(0);
     const [progress, setProgress] = useState(0);
     const [open, setOpen] = useState(false);
     const [shown, setShown] = useState(false);
-    const [theme, setTheme] = useState<Theme>("teal");
+    const [theme, setTheme] = useState<Theme>("dark");
+    const [paused, setPaused] = useState(false);
     const prevActive = useRef(0);
-    const openRef = useRef(false);
-    openRef.current = open;
 
     useEffect(() => {
         setTheme(currentTheme());
-        const on = (e: Event) => setTheme((e as CustomEvent<Theme>).detail);
-        window.addEventListener(THEME_EVENT, on);
-        return () => window.removeEventListener(THEME_EVENT, on);
+        setPaused(isMotionPaused());
+        const onTheme = (e: Event) => setTheme((e as CustomEvent<Theme>).detail);
+        const onMotion = (e: Event) => setPaused((e as CustomEvent<boolean>).detail);
+        window.addEventListener(THEME_EVENT, onTheme);
+        window.addEventListener(MOTION_EVENT, onMotion);
+        return () => {
+            window.removeEventListener(THEME_EVENT, onTheme);
+            window.removeEventListener(MOTION_EVENT, onMotion);
+        };
     }, []);
 
-    // tampil/sembunyi, progres, seksi aktif, ayunan
+    // tampil/sembunyi + indeks aktif + progres (satu perhitungan, dari posisi scroll)
     useEffect(() => {
         const el = root.current;
-        const sw = swing.current;
-        if (!el || !sw) return;
+        if (!el) return;
         const still = isStaticMode();
         gsap.set(el, { yPercent: -140, autoAlpha: 0 });
-        const rot = gsap.quickTo(sw, "rotation", { duration: 1.1, ease: "elastic.out(1, 0.32)" });
-        let lastY = window.scrollY;
         let visible = false;
-        let idle: ReturnType<typeof setTimeout>;
-        // yo-yo: badge naik bersembunyi saat menggulir ke bawah, turun lagi saat berhenti/naik
-        let tucked = false;
-        let tuckT: ReturnType<typeof setTimeout>;
-        const tuck = (t: boolean) => {
-            if (tucked === t || !visible) return;
-            tucked = t;
-            gsap.to(
-                el,
-                t
-                    ? { yPercent: -125, autoAlpha: 1, duration: 0.45, ease: "power3.in", overwrite: true }
-                    : { yPercent: 0, autoAlpha: 1, duration: 1.3, ease: "elastic.out(1, 0.45)", overwrite: true },
-            );
-        };
+        let raf = 0;
 
-        const onScroll = () => {
+        const measure = () => {
+            raf = 0;
             const y = window.scrollY;
             const hero = document.getElementById("top");
             const past = hero ? y > hero.offsetHeight * 0.78 : y > 400;
             if (past !== visible) {
                 visible = past;
-                tucked = false;
                 setShown(past);
-                if (past) gsap.to(el, { yPercent: 0, autoAlpha: 1, duration: still ? 0 : 1.5, ease: "elastic.out(1, 0.45)", overwrite: true });
+                if (past) gsap.to(el, { yPercent: 0, autoAlpha: 1, duration: still ? 0 : 1.2, ease: "elastic.out(1, 0.5)", overwrite: true });
                 else {
                     setOpen(false);
-                    gsap.to(el, { yPercent: -140, autoAlpha: 0, duration: still ? 0 : 0.5, ease: "power3.in", overwrite: true });
+                    gsap.to(el, { yPercent: -140, autoAlpha: 0, duration: still ? 0 : 0.4, ease: "power3.in", overwrite: true });
                 }
             }
-            const max = document.documentElement.scrollHeight - innerHeight;
-            setProgress(max > 0 ? Math.min(1, y / max) : 0);
-            if (!still) {
-                const v = y - lastY;
-                rot(gsap.utils.clamp(-20, 20, -v * 0.55));
-                clearTimeout(idle);
-                idle = setTimeout(() => rot(0), 90);
-                if (visible && !openRef.current) {
-                    if (v > 5) tuck(true);
-                    else if (v < -5) tuck(false);
-                    clearTimeout(tuckT);
-                    tuckT = setTimeout(() => tuck(false), 650);
-                }
-            }
-            lastY = y;
+            const line = y + innerHeight * LINE;
+            const tops = SECTIONS.map((s) => {
+                const sec = document.getElementById(s.id);
+                return sec ? sec.getBoundingClientRect().top + y : Infinity;
+            });
+            let i = 0;
+            for (let k = 0; k < tops.length; k++) if (tops[k] <= line) i = k;
+            // dasar halaman: Kontak pendek, tetap jadi aktif
+            const atEnd = y + innerHeight >= document.documentElement.scrollHeight - 4;
+            if (atEnd) i = SECTIONS.length - 1;
+            const start = tops[i];
+            const end = i + 1 < tops.length ? tops[i + 1] : document.documentElement.scrollHeight;
+            const frac = atEnd ? 1 : Math.max(0, Math.min(1, (line - start) / Math.max(1, end - start)));
+            setActive(i);
+            setProgress((i + frac) / SECTIONS.length);
         };
-        onScroll();
+        const onScroll = () => {
+            if (!raf) raf = requestAnimationFrame(measure);
+        };
+        measure();
         window.addEventListener("scroll", onScroll, { passive: true });
-
-        const secs = SECTIONS.map((s) => document.getElementById(s.id)).filter((x): x is HTMLElement => !!x);
-        const io = new IntersectionObserver(
-            (entries) => {
-                for (const e of entries) if (e.isIntersecting) setActive(SECTIONS.findIndex((s) => s.id === e.target.id));
-            },
-            { rootMargin: "-45% 0px -50% 0px" },
-        );
-        secs.forEach((s) => io.observe(s));
+        window.addEventListener("resize", onScroll);
+        window.addEventListener("hashchange", onScroll);
         return () => {
+            cancelAnimationFrame(raf);
             window.removeEventListener("scroll", onScroll);
-            clearTimeout(idle);
-            clearTimeout(tuckT);
-            io.disconnect();
+            window.removeEventListener("resize", onScroll);
+            window.removeEventListener("hashchange", onScroll);
         };
     }, []);
 
-    // nomor seksi berputar seperti slot saat berganti
+    // berganti bagian: nomor bergulir singkat, tali berayun kecil lalu diam
     useEffect(() => {
-        if (!num.current || prevActive.current === active || isStaticMode()) {
-            prevActive.current = active;
-            return;
-        }
+        if (prevActive.current === active) return;
         const dir = active > prevActive.current ? 1 : -1;
         prevActive.current = active;
-        gsap.fromTo(num.current, { yPercent: 90 * dir, autoAlpha: 0 }, { yPercent: 0, autoAlpha: 1, duration: 0.55, ease: "back.out(2)" });
-        if (swing.current) gsap.fromTo(swing.current, { rotation: -10 * dir }, { rotation: 0, duration: 1.2, ease: "elastic.out(1, 0.3)" });
-    }, [active]);
+        if (isStaticMode() || !num.current) return;
+        gsap.fromTo(num.current, { yPercent: 70 * dir, autoAlpha: 0 }, { yPercent: 0, autoAlpha: 1, duration: 0.4, ease: "back.out(1.8)" });
+        if (swing.current && !open) gsap.fromTo(swing.current, { rotation: -3 * dir }, { rotation: 0, duration: 1.1, ease: "elastic.out(1, 0.35)", overwrite: true });
+    }, [active, open]);
 
-    // buka/tutup: badge dibalik & membesar
+    // ukuran kartu tertutup mengikuti lebar layar
+    useEffect(() => {
+        const fit = () => {
+            if (!card.current) return;
+            const s = sizes();
+            gsap.set(card.current, openRef.current ? s.open : s.closed);
+        };
+        fit();
+        window.addEventListener("resize", fit);
+        return () => window.removeEventListener("resize", fit);
+    }, []);
+    const openRef = useRef(false);
+    openRef.current = open;
+
+    // buka/tutup: kartu dibalik & melebar dari titik gantungan
     useEffect(() => {
         const c = card.current;
         if (!c) return;
-        const mobile = innerWidth < 768;
-        const closed = mobile ? { width: 76, height: 108 } : { width: 112, height: 154 };
-        const big = mobile ? { width: Math.min(270, innerWidth - 24), height: 372 } : { width: 290, height: 398 };
-        const d = isStaticMode() ? 0 : 0.8;
-        gsap.to(c, { ...(open ? big : closed), rotateY: open ? 180 : 0, duration: d, ease: "expo.inOut", overwrite: true });
-        if (open) setTimeout(() => firstItem.current?.focus(), d * 700);
+        const s = sizes();
+        const d = isStaticMode() ? 0 : 0.6;
+        if (swing.current) gsap.set(swing.current, { rotation: 0 });
+        gsap.to(c, { ...(open ? s.open : s.closed), rotateY: open ? 180 : 0, duration: d, ease: "expo.inOut", overwrite: true });
+        let t: ReturnType<typeof setTimeout> | undefined;
+        if (open) t = setTimeout(() => firstItem.current?.focus({ preventScroll: true }), d * 600);
         const onKey = (e: KeyboardEvent) => {
             if (e.key === "Escape") {
                 setOpen(false);
-                frontBtn.current?.focus();
+                frontBtn.current?.focus({ preventScroll: true });
             }
         };
         if (open) window.addEventListener("keydown", onKey);
-        return () => window.removeEventListener("keydown", onKey);
+        return () => {
+            clearTimeout(t);
+            window.removeEventListener("keydown", onKey);
+        };
     }, [open]);
+
+    const close = useCallback((refocus = true) => {
+        setOpen(false);
+        if (refocus) frontBtn.current?.focus({ preventScroll: true });
+    }, []);
 
     const go = useCallback((id: string) => {
         setOpen(false);
         scrollToTarget(`#${id}`);
+        // fokus pindah ke judul tujuan (keyboard & pembaca layar)
+        const h = document.querySelector<HTMLElement>(`#${id} h2, #${id} h1`);
+        if (h) {
+            h.setAttribute("tabindex", "-1");
+            setTimeout(() => h.focus({ preventScroll: true }), 50);
+        }
     }, []);
 
     const cur = SECTIONS[active] ?? SECTIONS[0];
 
     return (
         <>
-            {open && <div className="fixed inset-0 z-[59]" onClick={() => setOpen(false)} aria-hidden />}
+            {open && <div className="fixed inset-0 z-[59]" onClick={() => close(false)} aria-hidden />}
             <div
                 ref={root}
-                className="invisible fixed right-[max(12px,2.6vw)] top-0 z-[60] flex flex-col items-center"
+                className="invisible fixed right-[max(12px,2.6vw)] top-0 z-[60]"
                 aria-hidden={!shown}
                 inert={!shown}
             >
-                {/* tali lanyard dari tepi atas layar */}
-                <div aria-hidden className="strap h-8 w-3.5 rounded-b-sm shadow-[2px_0_6px_rgb(0_0_0/0.25)] md:h-14 md:w-4" />
-                <div ref={swing} className="flex flex-col items-center" style={{ transformOrigin: "50% -48px" }}>
+                <div ref={swing} className="flex flex-col items-center" style={{ transformOrigin: "50% 0%" }}>
+                    {/* tali lanyard dari tepi atas layar */}
+                    <div aria-hidden className="strap h-5 w-3 rounded-b-sm shadow-[2px_0_6px_rgb(0_0_0/0.25)] lg:h-14 lg:w-4" />
                     {/* klip baja */}
-                    <div aria-hidden className="relative -mt-1 h-6 w-7">
+                    <div aria-hidden className="relative -mt-1 h-5 w-6 lg:h-6 lg:w-7">
                         <div className="absolute inset-x-1 top-0 h-3 rounded-t-md border-[3px] border-b-0 border-[#a7afb1]" />
-                        <div className="absolute inset-x-[6px] top-2 h-5 rounded-[5px] bg-[linear-gradient(90deg,#7c8587,#e5e9e8_45%,#9aa3a5_60%,#6b7476)] shadow-[0_3px_6px_rgb(0_0_0/0.35)]" />
+                        <div className="absolute inset-x-[5px] top-2 h-4 rounded-[5px] bg-[linear-gradient(90deg,#7c8587,#e5e9e8_45%,#9aa3a5_60%,#6b7476)] shadow-[0_3px_6px_rgb(0_0_0/0.35)] lg:inset-x-[6px] lg:h-5" />
                     </div>
                     <div className="-mt-1 [perspective:1100px]">
-                        <div ref={card} className="relative w-[76px] [transform-style:preserve-3d] md:w-[112px]" style={{ height: 108 }}>
-                            {/* depan */}
+                        <div ref={card} className="relative [transform-style:preserve-3d]" style={{ width: 112, height: 154 }}>
+                            {/* depan: seluruh kartu = tombol menu */}
                             <button
                                 ref={frontBtn}
                                 type="button"
                                 onClick={() => setOpen(true)}
                                 aria-expanded={open}
                                 aria-controls="lanyard-menu"
-                                aria-label={`Navigasi. Sekarang: ${pad(active)} ${cur.label}. Buka menu`}
+                                aria-label={`Buka menu navigasi. Sekarang di ${pad(active)} ${cur.label}`}
                                 tabIndex={open ? -1 : 0}
-                                className="navcard absolute inset-0 flex cursor-pointer flex-col items-center rounded-[12px] px-2 pb-2 pt-1.5 md:rounded-[14px] md:px-2.5 md:pb-2.5 md:pt-2 text-ivory [backface-visibility:hidden] transition-[filter] hover:brightness-110"
+                                className="navcard absolute inset-0 flex cursor-pointer flex-col items-center rounded-[11px] px-1.5 pb-1.5 pt-1 [backface-visibility:hidden] transition-[filter] hover:brightness-110 lg:rounded-[14px] lg:px-2.5 lg:pb-2.5 lg:pt-2"
                             >
-                                <span aria-hidden className="h-1.5 w-7 rounded-full bg-black/40 shadow-[inset_0_1px_2px_rgb(0_0_0/0.6)]" />
-                                <span className="mt-1 flex w-full items-center justify-between text-[0.5rem] font-extrabold tracking-[0.12em] text-ivory/70 md:mt-1.5 md:text-[0.6rem] md:tracking-[0.18em]">
-                                    <span className="rounded-[3px] bg-ivory px-1 text-ink">ID:</span>
-                                    <span>{pad(active)}/05</span>
+                                <span aria-hidden className="h-1 w-5 rounded-full bg-black/40 shadow-[inset_0_1px_2px_rgb(0_0_0/0.6)] lg:h-1.5 lg:w-7" />
+                                <span aria-hidden className="mt-1 flex w-full items-center justify-between text-[0.5rem] font-extrabold tracking-[0.1em] lg:mt-1.5 lg:text-[0.6rem] lg:tracking-[0.16em]">
+                                    <span className="rounded-[3px] bg-ivory px-1 text-petrol">ID:</span>
+                                    {/* petunjuk menu: terlihat tanpa hover */}
+                                    <span className="flex items-center gap-1 text-ivory/80">
+                                        <svg viewBox="0 0 12 10" className="h-2 w-2.5 lg:h-2.5 lg:w-3" fill="currentColor">
+                                            <rect width="12" height="2" rx="1" />
+                                            <rect y="4" width="12" height="2" rx="1" />
+                                            <rect y="8" width="12" height="2" rx="1" />
+                                        </svg>
+                                        <span className="hidden lg:inline">MENU</span>
+                                    </span>
                                 </span>
-                                <span className="relative mt-auto block h-[2rem] w-full overflow-hidden md:h-[3rem]">
-                                    <span ref={num} className="display display-wide absolute inset-x-0 bottom-0 block text-center text-[2.15rem] leading-[0.95] md:text-[3.2rem]">
+                                <span aria-hidden className="relative mt-auto block h-[1.85rem] w-full overflow-hidden lg:h-[3rem]">
+                                    <span ref={num} className="display display-wide absolute inset-x-0 bottom-0 block text-center text-[1.95rem] leading-[0.95] lg:text-[3.2rem]">
                                         {pad(active)}
                                     </span>
                                 </span>
-                                <span className="mt-0.5 block w-full truncate text-center text-[0.52rem] font-extrabold uppercase tracking-[0.08em] md:text-[0.68rem] md:tracking-[0.12em]">
+                                <span aria-hidden className="mt-0.5 block w-full truncate text-center text-[0.48rem] font-extrabold uppercase tracking-[0.06em] lg:text-[0.68rem] lg:tracking-[0.12em]">
                                     {cur.label}
                                 </span>
-                                <span aria-hidden className="relative mt-1 block h-3 w-full text-ivory/35 md:mt-1.5 md:h-5">
+                                <span aria-hidden className="relative mt-1 block h-2.5 w-full text-ivory/35 lg:mt-1.5 lg:h-5">
                                     <span className="barcode absolute inset-0" />
-                                    <span className="barcode absolute inset-y-0 left-0 text-orange" style={{ width: `${Math.max(6, progress * 100)}%` }} />
+                                    <span className="barcode absolute inset-y-0 left-0 text-[#ff6035] transition-[width] duration-300" style={{ width: `${Math.max(4, progress * 100)}%` }} />
                                 </span>
                             </button>
                             {/* belakang = menu */}
                             <div
+                                ref={menu}
                                 id="lanyard-menu"
                                 role="dialog"
                                 aria-label="Menu navigasi"
                                 inert={!open}
-                                className="navcard absolute inset-0 flex flex-col rounded-[18px] p-4 text-ivory [backface-visibility:hidden] [transform:rotateY(180deg)] md:p-5"
+                                onBlur={(e) => {
+                                    // Tab keluar dari menu -> tutup tanpa merebut fokus
+                                    if (open && !menu.current?.contains(e.relatedTarget as Node)) close(false);
+                                }}
+                                className="navcard absolute inset-0 flex flex-col rounded-[18px] p-4 [backface-visibility:hidden] [transform:rotateY(180deg)] lg:p-5"
                             >
                                 <div className="flex items-center justify-between">
-                                    <span className="rounded-[4px] bg-ivory px-1.5 py-0.5 text-[0.7rem] font-black tracking-wider text-ink">ID: MENU</span>
+                                    <span className="rounded-[4px] bg-ivory px-1.5 py-0.5 text-[0.7rem] font-black tracking-wider text-petrol">ID: MENU</span>
                                     <button
                                         type="button"
-                                        onClick={() => {
-                                            setOpen(false);
-                                            frontBtn.current?.focus();
-                                        }}
+                                        onClick={() => close()}
                                         aria-label="Tutup menu"
-                                        className="grid h-8 w-8 place-items-center rounded-full bg-black/25 transition-colors hover:bg-orange hover:text-ink"
+                                        className="grid h-10 w-10 place-items-center rounded-full bg-black/25 transition-colors hover:bg-cta hover:text-ink"
                                     >
                                         <IconX />
                                     </button>
@@ -235,29 +269,40 @@ export default function LanyardNav() {
                                                 ref={i === 0 ? firstItem : undefined}
                                                 type="button"
                                                 onClick={() => go(s.id)}
-                                                aria-current={i === active ? "true" : undefined}
-                                                className={`group flex w-full items-baseline gap-3 border-b border-ivory/12 py-2 text-left transition-colors ${
+                                                aria-current={i === active ? "location" : undefined}
+                                                className={`group flex min-h-11 w-full items-baseline gap-3 border-b border-ivory/12 py-1.5 text-left transition-colors ${
                                                     i === active ? "text-orange" : "text-ivory hover:text-orange"
                                                 }`}
                                             >
-                                                <span className="font-mono text-[0.7rem] text-ivory/50">{pad(i)}</span>
-                                                <span className="display text-[1.55rem] leading-none md:text-[1.7rem]">{s.label}</span>
-                                                {i === active && <span className="ml-auto text-xs">●</span>}
+                                                <span className="font-mono text-[0.7rem] text-ivory/60">{pad(i)}</span>
+                                                <span className="display text-[1.55rem] leading-none lg:text-[1.7rem]">{s.label}</span>
+                                                {i === active && (
+                                                    <span className="ml-auto text-[0.62rem] font-bold uppercase tracking-[0.12em]">
+                                                        di sini <span aria-hidden>●</span>
+                                                    </span>
+                                                )}
                                             </button>
                                         </li>
                                     ))}
                                 </ul>
-                                <div className="mt-3 flex items-center justify-between gap-2">
+                                <div className="mt-3 flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
                                     <button
                                         type="button"
                                         onClick={(e) => toggleTheme({ x: e.clientX, y: e.clientY })}
-                                        className="pill bg-black/25 px-3 py-1.5 text-xs text-ivory hover:bg-black/40"
-                                        aria-label={theme === "dark" ? "Ganti ke mode teal" : "Ganti ke mode gelap"}
+                                        className="pill min-h-9 bg-black/25 px-3 py-1.5 text-xs text-ivory hover:bg-black/40"
                                     >
-                                        <ThemeIcon dark={theme === "dark"} /> {theme === "dark" ? "Teal" : "Gelap"}
+                                        <ThemeIcon dark={theme === "dark"} /> {themeTargetLabel(theme)}
                                     </button>
-                                    <button type="button" onClick={() => go("top")} className="text-xs font-bold text-ivory/70 hover:text-ivory">
-                                        Ke atas ↑
+                                    <button
+                                        type="button"
+                                        onClick={() => setMotionPaused(!paused)}
+                                        aria-pressed={paused}
+                                        className="min-h-9 text-xs font-bold text-ivory/80 hover:text-ivory"
+                                    >
+                                        {paused ? "Putar animasi" : "Jeda animasi"}
+                                    </button>
+                                    <button type="button" onClick={() => go("top")} className="inline-flex min-h-9 items-center gap-1 text-xs font-bold text-ivory/80 hover:text-ivory">
+                                        Ke atas <ArrowUp />
                                     </button>
                                 </div>
                                 <a href={`mailto:${profile.contacts.email}`} className="pill pill-cta mt-3 justify-center px-3 py-2 text-sm">
