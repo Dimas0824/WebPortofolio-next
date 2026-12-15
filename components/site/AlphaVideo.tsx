@@ -8,10 +8,13 @@ import { useEffect, useRef, useState } from "react";
  */
 
 const VS = `attribute vec2 p;varying vec2 uv;void main(){uv=vec2((p.x+1.)*.5,1.-(p.y+1.)*.5);gl_Position=vec4(p,0.,1.);}`;
-// separuh atas = warna, separuh bawah = alpha (kanal hijau dari mask abu-abu); smoothstep menyapu noise kompresi
+// separuh atas = warna, separuh bawah = alpha (kanal hijau dari mask abu-abu); smoothstep menyapu noise kompresi.
+// Despill: di piksel tepi (alpha < 1) hijau dibatasi ke max(r,b) supaya halo sisa chroma key tidak tampak di latar terang.
 const FS = `precision mediump float;varying vec2 uv;uniform sampler2D t;uniform float h;
 void main(){vec3 c=texture2D(t,vec2(uv.x,min(uv.y*.5,.5-h))).rgb;float a=texture2D(t,vec2(uv.x,max(.5+uv.y*.5,.5+h))).g;
-a=smoothstep(.04,.96,a);gl_FragColor=vec4(c*a,a);}`;
+a=smoothstep(.04,.96,a);
+float s=max(c.r,c.b);c.g=mix(c.g,min(c.g,s),clamp((1.-a)*3.,0.,1.));
+gl_FragColor=vec4(c*a,a);}`;
 
 type Props = {
     src: string;
@@ -23,14 +26,22 @@ type Props = {
     videoRef?: (v: HTMLVideoElement | null) => void;
     onPlaying?: () => void;
     onEnded?: () => void;
+    /** WebGL tidak tersedia / konteks hilang */
+    onFail?: () => void;
 };
 
 
-export default function AlphaVideo({ src, poster, loop, autoPlay, preload = "auto", className = "", videoRef, onPlaying, onEnded }: Props) {
+export default function AlphaVideo({ src, poster, loop, autoPlay, preload = "auto", className = "", videoRef, onPlaying, onEnded, onFail }: Props) {
     const video = useRef<HTMLVideoElement>(null);
     const canvas = useRef<HTMLCanvasElement>(null);
     const [ready, setReady] = useState(false);
-    const [failed, setFailed] = useState(false);
+    const [failed, setFailedState] = useState(false);
+    const onFailRef = useRef(onFail);
+    onFailRef.current = onFail;
+    const setFailed = (v: boolean) => {
+        setFailedState(v);
+        if (v) onFailRef.current?.();
+    };
 
     useEffect(() => {
         const v = video.current;

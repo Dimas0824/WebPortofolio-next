@@ -59,8 +59,8 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#14303B",
-  colorScheme: "dark",
+  themeColor: "#0A1519",
+  colorScheme: "dark light",
 };
 
 /*
@@ -74,7 +74,7 @@ d.setAttribute("data-motion","on");setTimeout(function(){if(!window.__reveal)d.r
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="id" suppressHydrationWarning className={`${archivo.variable} ${jakarta.variable} ${caveat.variable}`}>
+    <html lang="id" data-theme="dark" suppressHydrationWarning className={`${archivo.variable} ${jakarta.variable} ${caveat.variable}`}>
       <head>
         <script id="theme-init" dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
         <script id="motion-gate" dangerouslySetInnerHTML={{ __html: MOTION_GATE }} />
@@ -92,7 +92,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <div className="site-bg" aria-hidden />
         <a
           href="#konten"
-          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-full focus:bg-orange focus:px-5 focus:py-2 focus:font-bold focus:text-ink"
+          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-full focus:bg-cta focus:px-5 focus:py-2 focus:font-bold focus:text-ink"
         >
           Lewati ke konten
         </a>

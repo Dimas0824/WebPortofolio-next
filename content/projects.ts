@@ -13,7 +13,7 @@ export default [
         tagline: "Pemantauan banjir",
         groups: ["web", "iot", "db"],
         preview: "flood",
-        description: "Dashboard IoT pemantauan banjir: Next.js, MQTT, Supabase, peta Leaflet, alert real-time, plus pipeline prediksi HDFS/Spark.",
+        description: "Dashboard IoT pemantauan banjir: pantau ketinggian air di peta dan terima peringatan real-time saat kondisi berubah, plus pipeline prediksi HDFS/Spark.",
         tech: ["Next.js 16", "React 19", "TypeScript", "Tailwind 4", "Supabase", "MQTT", "Leaflet"],
         link: "https://github.com/Dimas0824/floodwatch",
         category: "Next.js"
@@ -23,7 +23,7 @@ export default [
         short: "FloodWatch Sim",
         tagline: "Digital twin sensor banjir",
         groups: ["iot", "web"],
-        description: "Simulator Django peniru firmware FloodWatchV2 tanpa hardware: 7 skenario sensor, threshold dan hysteresis identik, telemetry ke AWS IoT Core.",
+        description: "Simulator peniru firmware FloodWatchV2 tanpa hardware: 7 skenario sensor, threshold dan hysteresis identik, telemetry dikirim ke cloud.",
         tech: ["Django", "Python", "SQLite", "MQTT", "AWS IoT Core"],
         link: "https://github.com/Dimas0824/SimFLOODWATCHV2",
         category: "Django"
@@ -33,7 +33,7 @@ export default [
         short: "FloodWatch ESP32",
         tagline: "Firmware sensor banjir",
         groups: ["iot"],
-        description: "Firmware ESP32-C6 (PlatformIO): sensor ultrasonik, klasifikasi status AMAN sampai BAHAYA, kontrol servo/relay/buzzer, web UI bawaan.",
+        description: "Firmware perangkat sensor banjir: sensor ultrasonik, klasifikasi status AMAN sampai BAHAYA, kontrol servo/relay/buzzer, web UI bawaan.",
         tech: ["ESP32-C6", "C++", "PlatformIO", "FreeRTOS", "OLED", "MQTT"],
         link: "https://github.com/Dimas0824/FloodWatchV2",
         category: "Embedded"
@@ -54,7 +54,7 @@ export default [
         tagline: "Sistem kasir toko",
         groups: ["web", "db"],
         preview: "pos",
-        description: "Sistem kasir (POS) untuk toko: transaksi penjualan, pembayaran multi-metode, refund dengan alur approval, dan manajemen stok. Laravel 11 + Inertia/React.",
+        description: "Sistem kasir (POS) untuk toko: transaksi penjualan, pembayaran multi-metode, refund dengan alur approval, dan manajemen stok.",
         tech: ["Laravel 11", "PHP", "Inertia.js", "React 19", "MySQL", "Tailwind 4"],
         link: "https://github.com/Dimas0824/PayTo",
         category: "Laravel 11"

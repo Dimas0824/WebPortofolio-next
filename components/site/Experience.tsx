@@ -5,7 +5,7 @@ import Image from "next/image";
 import { useEffect, useRef } from "react";
 import { isStaticMode } from "@/lib/media";
 import Split from "./Split";
-import { Dot, Glint, Rays } from "./ui";
+import { Dot, Rays } from "./ui";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -14,35 +14,17 @@ const TIMELINE = [
         kicker: "Magang",
         title: "MIS Intern",
         sub: "Perusahaan manufaktur",
-        text: "Ikut membangun sistem pembelian dan persediaan.",
-        chips: ["Sistem pembelian", "Persediaan", "Sistem internal"],
-        icon: "work",
+        text: "Ikut mengembangkan sistem pembelian dan persediaan untuk kebutuhan operasional.",
     },
     {
         kicker: "Pendidikan",
         title: "Teknik Informatika",
         sub: "Politeknik Negeri Malang",
-        text: "Fokus di aplikasi web, eksperimen data, dan IoT.",
-        chips: ["Aplikasi web", "Data", "IoT"],
-        icon: "study",
+        text: "Fokus pada aplikasi web, pengolahan data, dan IoT.",
     },
 ] as const;
 
 const LANYARD = "M262 92 C 236 30, 150 4, 92 40 C 30 80, 18 220, 70 300 C 110 360, 190 330, 236 180 L 252 96";
-
-function Icon({ kind }: { kind: "work" | "study" }) {
-    return kind === "work" ? (
-        <svg aria-hidden viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-            <rect x="3" y="7" width="18" height="13" rx="2.5" />
-            <path d="M9 7V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V7M3 12.5h18" />
-        </svg>
-    ) : (
-        <svg aria-hidden viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-            <path d="m2 9 10-5 10 5-10 5Z" />
-            <path d="M6 11v5c3 2.5 9 2.5 12 0v-5M22 9v5" />
-        </svg>
-    );
-}
 
 export default function Experience() {
     const section = useRef<HTMLElement>(null);
@@ -55,7 +37,8 @@ export default function Experience() {
         const sec = section.current;
         const b = badge.current;
         const s = strap.current;
-        if (!sec || !b || !s || isStaticMode()) return;
+        const zone = area.current;
+        if (!sec || !b || !s || !zone || isStaticMode()) return;
         const ctx = gsap.context(() => {
             // badge berayun mengikuti kursor (berporos di klip); tali ikut bergeser sedikit
             gsap.set(b, { transformPerspective: 900, transformOrigin: "55% 0%" });
@@ -84,8 +67,9 @@ export default function Experience() {
                 q.x(0);
                 q.sx(0);
             };
-            sec.addEventListener("pointermove", move);
-            sec.addEventListener("pointerleave", leave);
+            // hanya di area kartu: kartu tidak bergerak saat pengunjung membaca riwayat di kanan
+            zone.addEventListener("pointermove", move);
+            zone.addEventListener("pointerleave", leave);
 
             // stempel "INTERN" dihentakkan ke badge, badge ikut terguncang
             if (stamp.current) {
@@ -103,19 +87,9 @@ export default function Experience() {
                 });
             }
 
-            // kartu linimasa: node menyala saat kartu melewati tengah layar
-            gsap.utils.toArray<HTMLElement>("[data-tl]").forEach((card) => {
-                ScrollTrigger.create({
-                    trigger: card,
-                    start: "top 62%",
-                    end: "bottom 38%",
-                    toggleClass: { targets: card, className: "is-on" },
-                });
-            });
-
             return () => {
-                sec.removeEventListener("pointermove", move);
-                sec.removeEventListener("pointerleave", leave);
+                zone.removeEventListener("pointermove", move);
+                zone.removeEventListener("pointerleave", leave);
             };
         }, sec);
         return () => ctx.revert();
@@ -123,9 +97,8 @@ export default function Experience() {
 
     return (
         <section ref={section} id="pengalaman" aria-labelledby="pengalaman-title" className="relative py-20 md:py-28">
-            <div aria-hidden className="exp-dots pointer-events-none absolute inset-0 -z-10" />
-            <div className="mx-auto max-w-[1440px] px-5 md:px-10">
-                <div className="grid gap-12 md:grid-cols-[1.05fr_1fr] md:gap-10">
+            <div className="wrap">
+                <div className="grid items-center gap-10 md:grid-cols-[1.05fr_1fr] md:gap-10">
                     <div ref={area} className="relative">
                         <h2 id="pengalaman-title" className="display h-section relative z-10 text-ivory">
                             <Split text="Pengalaman">
@@ -133,9 +106,7 @@ export default function Experience() {
                             </Split>
                         </h2>
 
-                        <div data-rv="pop" className="relative mx-auto -mt-1 h-[min(100vw,25rem)] w-full max-w-[25rem] md:-mt-4">
-                            <Glint className="left-[8%] top-[34%]" size={22} />
-                            <Glint className="bottom-[10%] right-[8%]" size={20} delay={1.5} />
+                        <div data-rv="pop" className="relative mx-auto -mt-1 h-[min(78vw,20rem)] w-full max-w-[20rem] md:-mt-4 md:h-[min(100vw,25rem)] md:max-w-[25rem]">
                             <div ref={strap} className="absolute inset-0">
                                 <svg aria-hidden viewBox="0 0 400 420" className="absolute inset-0 h-full w-full overflow-visible">
                                     <defs>
@@ -160,10 +131,12 @@ export default function Experience() {
                                 <div className="navcard relative rounded-[18px] p-[9%] pt-[12%]">
                                     <div aria-hidden className="mx-auto -mt-[6%] mb-[8%] h-2.5 w-[30%] rounded-full bg-black/40 shadow-[inset_0_2px_3px_rgb(0_0_0/0.6)]" />
                                     <div className="relative aspect-[448/470] overflow-hidden rounded-[14px] bg-[radial-gradient(circle_at_50%_30%,#fff6e1,#efdcb8)]">
-                                        <Image src="/media/samid-badge.webp" alt="Foto badge Samid" fill sizes="192px" className="object-cover object-top" />
+                                        <Image src="/media/samid-badge.webp" alt="Foto kartu identitas Samid" fill sizes="192px" className="object-cover object-top" />
                                     </div>
                                     <Rays className="right-[2%] top-[14%] w-[22%]" />
-                                    <p className="display display-wide mt-[8%] text-center text-[clamp(1.6rem,3.2vw,2.3rem)] leading-none text-ivory">SAMID</p>
+                                    <p aria-hidden className="display display-wide mt-[8%] text-center text-[clamp(1.6rem,3.2vw,2.3rem)] leading-none text-ivory">
+                                        SAMID
+                                    </p>
                                     <div aria-hidden className="barcode mx-auto mt-[6%] h-7 w-[86%] text-ivory opacity-90" />
                                     <div aria-hidden className="pointer-events-none absolute inset-0 rounded-[18px] bg-[linear-gradient(115deg,transparent_30%,rgb(255_255_255/0.12)_45%,transparent_60%)]" />
                                     {/* stempel */}
@@ -179,33 +152,19 @@ export default function Experience() {
                         </div>
                     </div>
 
-                    <ol className="relative self-center md:pl-4">
-                        <span aria-hidden className="absolute bottom-8 left-[19px] top-8 w-px bg-ivory/15 md:left-[35px]" />
-                        <span aria-hidden data-draw className="absolute bottom-8 left-[19px] top-8 w-px bg-orange/80 md:left-[35px]" />
+                    {/* riwayat: langsung di atas latar, dipisah garis tipis */}
+                    <ol className="self-center border-t border-hairline">
                         {TIMELINE.map((t) => (
-                            <li key={t.title} data-rv className="relative pb-6 pl-14 last:pb-0 md:pl-16">
-                                <div data-tl className="tl-card group relative rounded-[20px] border border-hairline bg-petrol-hi/35 p-5 backdrop-blur-[2px] transition-[border-color,background-color,transform] duration-500 ease-out-expo hover:-translate-y-1 md:p-6">
-                                    <span aria-hidden className="tl-node absolute -left-[56.5px] top-6 grid h-10 w-10 place-items-center rounded-full border-2 border-orange bg-petrol text-orange md:-left-[64.5px]">
-                                        <Icon kind={t.icon} />
-                                    </span>
-                                    <p className="text-[0.78rem] font-extrabold uppercase tracking-[0.2em] text-orange">{t.kicker}</p>
-                                    <h3 className="mt-1 text-[clamp(1.6rem,2.5vw,2.4rem)] font-extrabold leading-[1.05] tracking-tight text-ivory">{t.title}</h3>
-                                    <p className="mt-1 text-[clamp(1rem,1.2vw,1.15rem)] font-semibold text-ivory/90">{t.sub}</p>
-                                    <p className="mt-2 max-w-[30rem] text-[0.95rem] text-ivory/70">{t.text}</p>
-                                    <ul className="mt-4 flex flex-wrap gap-2" aria-label="Fokus">
-                                        {t.chips.map((c) => (
-                                            <li key={c} className="rounded-full border border-hairline bg-petrol/50 px-3 py-1 text-[0.78rem] font-bold text-ivory/85">
-                                                {c}
-                                            </li>
-                                        ))}
-                                    </ul>
-                                </div>
+                            <li key={t.title} data-rv className="border-b border-hairline py-8 md:py-10">
+                                <p className="text-[0.78rem] font-extrabold uppercase tracking-[0.2em] text-orange">{t.kicker}</p>
+                                <h3 className="mt-2 text-[clamp(1.6rem,2.5vw,2.4rem)] font-extrabold leading-[1.05] tracking-tight text-ivory">{t.title}</h3>
+                                <p className="mt-1.5 text-[clamp(1rem,1.2vw,1.15rem)] font-semibold text-ivory/90">{t.sub}</p>
+                                <p className="mt-3 max-w-[32rem] text-[1rem] leading-relaxed text-ivory/80">{t.text}</p>
                             </li>
                         ))}
                     </ol>
                 </div>
             </div>
-
         </section>
     );
 }
