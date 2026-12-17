@@ -219,6 +219,12 @@ html[data-theme="paper"] .site-bg::after {
     padding-right: 4.75rem;
   }
 }
+/* layar sangat sempit: judul satu kata harus muat di samping tag ID tanpa terpotong */
+@media (max-width: 400px) {
+  .h-section {
+    font-size: clamp(1.9rem, 10.6vw, 2.6rem);
+  }
+}
 /* huruf hasil split GSAP */
 .split-char {
   display: inline-block;
@@ -377,68 +383,313 @@ html[data-motion="on"]:not([data-rm]) .sign-path:not(.is-drawn) {
   transition: stroke-dashoffset 1.1s var(--ease-out-expo) 0.2s;
 }
 
-/* ───────────────── Keycap (Teknologi) ───────────────── */
-.keycap {
+/* ───────────────── Macropad (Teknologi) ─────────────────
+   Casing teal bening + PCB + keycap gading. --drag-rx/--drag-ry = putaran bingkai (±6°) dari TechMacropad. */
+.macropad-wrap {
+  width: min(100%, 24rem);
+  perspective: 1400px;
+}
+@media (min-width: 1024px) {
+  .macropad-wrap {
+    width: min(100%, 29rem);
+  }
+}
+.macropad {
+  --drag-rx: 0deg;
+  --drag-ry: 0deg;
   position: relative;
-  border-radius: 22%;
-  background: linear-gradient(170deg, #e8e3cd 0%, #d9d2b5 55%, #c6bd9b 100%);
+  aspect-ratio: 1 / 0.93;
+  border-radius: 10%;
+  padding: 7.5%;
+  background: linear-gradient(150deg, rgb(70 150 154 / 0.42), rgb(22 66 74 / 0.58) 55%, rgb(9 38 44 / 0.78));
+  border: 1px solid rgb(160 225 222 / 0.3);
+  box-shadow:
+    inset 0 2px 0 rgb(255 255 255 / 0.2),
+    inset 0 -12px 26px rgb(0 0 0 / 0.35),
+    0 2px 0 rgb(120 200 198 / 0.3),
+    0 9px 0 rgb(16 54 60 / 0.92),
+    0 12px 0 rgb(8 30 34 / 0.95),
+    0 46px 60px -22px var(--shade);
+  transform: rotateX(calc(10deg + var(--drag-rx))) rotateY(var(--drag-ry));
+  transform-style: preserve-3d;
+  transition: transform 0.65s var(--ease-spring);
+  backdrop-filter: blur(3px);
+}
+@media (min-width: 1024px) {
+  .macropad {
+    transform: rotateX(calc(16deg + var(--drag-rx))) rotateY(calc(-12deg + var(--drag-ry))) rotateZ(6deg);
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  .macropad {
+    cursor: grab;
+  }
+}
+.macropad.is-dragging {
+  transition: none;
+  cursor: grabbing;
+}
+html[data-theme="paper"] .macropad {
+  background: linear-gradient(150deg, rgb(58 128 134 / 0.55), rgb(24 74 82 / 0.75) 55%, rgb(14 50 58 / 0.88));
+  border-color: rgb(16 43 51 / 0.35);
+  box-shadow:
+    inset 0 2px 0 rgb(255 255 255 / 0.25),
+    inset 0 -12px 26px rgb(0 0 0 / 0.3),
+    0 9px 0 #1b4a52,
+    0 12px 0 #12363d,
+    0 40px 50px -24px var(--shade);
+}
+.mp-screw {
+  position: absolute;
+  width: 5.6%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background:
+    linear-gradient(45deg, transparent 44%, rgb(40 46 48 / 0.85) 44% 56%, transparent 56%),
+    linear-gradient(-45deg, transparent 44%, rgb(40 46 48 / 0.85) 44% 56%, transparent 56%),
+    radial-gradient(circle at 35% 30%, #f1f4f3, #9aa3a5 60%, #646d6f);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.5);
+}
+.mp-screw-tl { top: 2.6%; left: 2.6%; }
+.mp-screw-tr { top: 2.6%; right: 2.6%; }
+.mp-screw-bl { bottom: 2.6%; left: 2.6%; }
+.mp-screw-br { bottom: 2.6%; right: 2.6%; }
+.mp-port {
+  position: absolute;
+  top: 1.2%;
+  left: 50%;
+  width: 10px;
+  height: 10px;
+  margin-left: -5px;
+  border-radius: 50%;
+  border: 2px solid #c9a66b;
+  background: #0d2420;
+}
+@media (min-width: 1024px) {
+  .mp-port {
+    visibility: hidden;
+  }
+}
+.mp-pcb {
+  position: relative;
+  height: 100%;
+  border-radius: 7%;
+  background:
+    radial-gradient(120% 90% at 30% 10%, rgb(40 92 74 / 0.6), transparent 60%),
+    linear-gradient(160deg, #123a30, #0b2722);
+  box-shadow:
+    inset 0 0 0 1px rgb(0 0 0 / 0.35),
+    inset 0 6px 14px rgb(0 0 0 / 0.45);
+}
+.mp-traces {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.mp-traces path {
+  fill: none;
+  stroke: #b8873f;
+  stroke-opacity: 0.45;
+  stroke-width: 1.3;
+  vector-effect: non-scaling-stroke;
+  transition: stroke 0.25s, stroke-opacity 0.25s;
+}
+.mp-traces path.is-lit {
+  stroke: #ff6035;
+  stroke-opacity: 1;
+  stroke-width: 2;
+}
+.mp-pad {
+  position: absolute;
+  left: -1.4%;
+  width: 11px;
+  height: 11px;
+  margin-top: -5.5px;
+  border-radius: 50%;
+  border: 2px solid #c9a66b;
+  background: #0d2420;
+  transition: border-color 0.25s, box-shadow 0.25s;
+}
+.mp-pad-0 { top: 24%; }
+.mp-pad-1 { top: 42%; }
+.mp-pad-2 { top: 62%; }
+.mp-pad-3 { top: 82%; }
+.mp-pad.is-lit,
+.mp-port.is-lit {
+  border-color: #ff6035;
+  box-shadow: 0 0 10px 2px rgb(255 96 53 / 0.6);
+}
+.mp-grid {
+  position: absolute;
+  z-index: 1;
+  inset: 7%;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr 1fr;
+  gap: 8%;
+}
+.mp-cell {
+  position: relative;
+  min-width: 0;
+}
+.mp-led {
+  position: absolute;
+  left: -9%;
+  bottom: -9%;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #4a2a1d;
+  box-shadow: inset 0 1px 1px rgb(0 0 0 / 0.5);
+  transition: background 0.2s, box-shadow 0.2s;
+}
+.mp-led.is-on {
+  background: #ffb08f;
+  box-shadow: 0 0 8px 3px rgb(255 96 53 / 0.75);
+}
+.mp-key {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 17%;
+  background: linear-gradient(170deg, #ece7d1 0%, #dcd5b8 55%, #c8bf9d 100%);
   box-shadow:
     inset 0 2px 0 rgb(255 255 255 / 0.85),
     inset 0 -3px 6px rgb(120 108 70 / 0.18),
     0 2px 0 #d8cfae,
-    0 4px 0 #cdc39f,
-    0 7px 0 #bfb38d,
-    0 9px 0 #a99d78,
-    0 26px 32px -12px var(--shade),
-    0 44px 46px -26px var(--shade);
+    0 4px 0 #c9bf9a,
+    0 6px 0 #b4a880,
+    0 14px 18px -8px rgb(0 0 0 / 0.55);
   transition:
-    transform 0.2s var(--ease-out-expo),
-    box-shadow 0.2s;
+    transform 0.42s var(--ease-spring),
+    box-shadow 0.3s,
+    filter 0.2s;
+  touch-action: manipulation;
 }
-.keycap::before {
+.mp-key::after {
   content: "";
   position: absolute;
-  inset: 9%;
+  inset: 6% 6% -6%;
+  z-index: -1;
   border-radius: 20%;
-  background: radial-gradient(120% 100% at 50% 0%, #f3efdf, #dcd5bb 70%);
+  box-shadow: 0 0 0 0 rgb(255 96 53 / 0);
+  transition: box-shadow 0.3s;
+}
+.mp-key.is-on::after {
+  box-shadow: 0 6px 28px 6px rgb(255 96 53 / 0.55);
+}
+.mp-key:hover,
+.mp-key:focus-visible {
+  filter: brightness(1.05);
+}
+.mp-key:focus-visible {
+  outline-offset: 5px;
+}
+.mp-key:active,
+.mp-key.is-pressed {
+  transform: translateY(4px);
+  transition-duration: 0.07s;
+  box-shadow:
+    inset 0 2px 0 rgb(255 255 255 / 0.85),
+    inset 0 -3px 6px rgb(120 108 70 / 0.18),
+    0 1px 0 #c9bf9a,
+    0 2px 0 #b4a880,
+    0 6px 10px -6px rgb(0 0 0 / 0.55);
+}
+.mp-key-face {
+  position: absolute;
+  inset: 8% 8% 13%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6%;
+  border-radius: 15%;
+  background: radial-gradient(120% 100% at 50% 0%, #f6f2e2, #dfd8bd 72%);
   box-shadow:
     inset 0 2px 6px rgb(130 118 80 / 0.22),
     inset 0 -1px 0 rgb(255 255 255 / 0.8);
 }
-/* Paper: keycap krem dipisah dari kertas lewat sisi lebih gelap + bayangan kontak */
-html[data-theme="paper"] .keycap {
-  background: linear-gradient(170deg, #faf7ea 0%, #eee8d1 55%, #ddd5b6 100%);
-  box-shadow:
-    inset 0 2px 0 rgb(255 255 255 / 0.9),
-    inset 0 -3px 6px rgb(120 108 70 / 0.2),
-    0 2px 0 #cdc29c,
-    0 4px 0 #b8ab82,
-    0 7px 0 #a0936a,
-    0 9px 0 #847753,
-    0 12px 10px -6px rgb(60 48 20 / 0.45),
-    0 30px 34px -18px var(--shade);
+.mp-num {
+  position: absolute;
+  top: 6%;
+  right: 9%;
+  font-size: clamp(0.66rem, 0.9vw, 0.82rem);
+  font-weight: 800;
+  color: #3e3b2c;
 }
-html[data-theme="paper"] .keycap::before {
-  background: radial-gradient(120% 100% at 50% 0%, #fffdf4, #f0ead3 70%);
+@media (hover: none) and (pointer: coarse) {
+  .mp-num {
+    display: none;
+  }
 }
-/* sorot: naik 2px. tekan: turun ~4.5px (sisi menyusut), lepas: kembali dengan pegas singkat */
-.keycap.is-link:hover {
-  transform: var(--rot) translateY(-2px);
+.mp-icon {
+  width: 36%;
+  height: 36%;
 }
-.keycap.is-link:active {
-  transform: var(--rot) translateY(4.5px);
-  transition-duration: 0.08s;
-  box-shadow:
-    inset 0 2px 0 rgb(255 255 255 / 0.85),
-    inset 0 -3px 6px rgb(120 108 70 / 0.18),
-    0 2px 0 #c6bb96,
-    0 4px 0 #a99d78,
-    0 14px 20px -12px var(--shade);
+.mp-label {
+  max-width: 92%;
+  font-size: clamp(0.78rem, 1.25vw, 1.08rem);
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+  color: #1b1d1c;
+  text-align: center;
+  overflow-wrap: anywhere;
 }
-.keycap.is-link:not(:active) {
-  transition:
-    transform 0.45s var(--ease-spring),
-    box-shadow 0.3s;
+
+/* macropad 3D: tombol HTML transparan di atas keycap hasil proyeksi */
+.mp-hit {
+  border-radius: 16%;
+  background: transparent;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.mp-hit:focus-visible {
+  outline: 2px solid var(--color-orange);
+  outline-offset: 4px;
+}
+
+/* jalur PCB di luar macropad */
+.circuit-trace {
+  stroke: rgb(70 165 165 / 0.55);
+  transition: stroke 0.25s;
+}
+.circuit-trace.is-lit {
+  stroke: var(--color-orange);
+  filter: drop-shadow(0 0 4px rgb(255 96 53 / 0.55));
+}
+html[data-theme="paper"] .circuit-trace:not(.is-lit) {
+  stroke: rgb(16 43 51 / 0.38);
+}
+.circuit-pins rect {
+  fill: #e6dfc4;
+  stroke: rgb(0 0 0 / 0.3);
+}
+.circuit-label path {
+  stroke: var(--color-ivory);
+  opacity: 0.45;
+}
+.circuit-label text {
+  fill: var(--color-ivory);
+  opacity: 0.8;
+  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  font-size: 13px;
+  letter-spacing: 0.08em;
+}
+.circuit-dot {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #ffe0d2;
+  box-shadow: 0 0 10px 3px rgb(255 96 53 / 0.85);
+  offset-rotate: 0deg;
+  offset-anchor: center;
 }
 
 /* ───────────────── Kartu proyek ───────────────── */
@@ -618,12 +869,114 @@ html[data-theme="paper"] .keycap-mini.is-pressed {
     0 3px 6px -3px var(--shade);
 }
 
-/* ───────────────── Pengalaman ───────────────── */
-.stamp {
-  background: rgb(14 36 45 / 0.82);
-  box-shadow:
-    inset 0 0 0 2px rgb(255 96 53 / 0.3),
-    0 8px 18px -8px rgb(0 0 0 / 0.6);
-  letter-spacing: 0.03em;
-  backdrop-filter: blur(2px);
+/* ───────────────── Hero: celetukan setelah nama dibalik ───────────────── */
+@keyframes caught-in {
+  0% {
+    opacity: 0;
+    transform: translateY(6px) scale(0.94);
+  }
+  12%,
+  85% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+.caught {
+  animation: caught-in 2.6s var(--ease-out-expo) both;
+}
+
+/* ───────────────── Tentang: sudut polaroid terangkat, garis bawah tergambar, doodle kopi ───────────────── */
+/* sudut kanan bawah terlipat sedikit (dog-ear), terangkat lagi saat hover */
+.pol-curl {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 12%;
+  aspect-ratio: 1;
+  clip-path: polygon(0 100%, 100% 0, 0 0);
+  background: linear-gradient(135deg, #f4efdd 0%, #e3dcc2 46%, #c9c1a3 50%, transparent 51%);
+  filter: drop-shadow(-2px -2px 2px rgb(60 48 20 / 0.25));
+  transform-origin: 100% 100%;
+  transition: transform 0.45s var(--ease-spring);
+}
+.flip-scene:hover .pol-curl {
+  transform: scale(1.25);
+}
+html[data-theme="paper"] .pol-curl {
+  background: linear-gradient(135deg, #fffdf6 0%, #f1ecdc 46%, #ddd6be 50%, transparent 51%);
+}
+.draw-once {
+  clip-path: inset(0 0 0 0);
+}
+html[data-motion="on"]:not([data-rm]) .draw-once:not(.is-drawn) {
+  clip-path: inset(0 100% 0 0);
+}
+.draw-once.is-drawn {
+  transition: clip-path 0.9s var(--ease-out-expo) 0.35s;
+}
+.coffee {
+  cursor: default;
+}
+.coffee-steam {
+  opacity: 0.85;
+}
+.coffee-steam path {
+  stroke-dasharray: 18;
+  stroke-dashoffset: 0;
+}
+.coffee-steam.is-on path {
+  animation: steam 1.4s var(--ease-out-expo) both;
+}
+.coffee-steam.is-on path + path {
+  animation-delay: 0.15s;
+}
+@keyframes steam {
+  0% {
+    stroke-dashoffset: 18;
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  30% {
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0.85;
+    transform: translateY(-3px);
+  }
+}
+
+/* ───────────────── Kontak: pesawat kertas ───────────────── */
+.paper-plane {
+  transform-box: fill-box;
+  transform-origin: 80% 50%;
+  transition: transform 0.4s var(--ease-spring);
+}
+.paper-flight.is-aim .paper-plane {
+  transform: rotate(-12deg) translate(5px, -2px);
+}
+html[data-theme="paper"] .paper-plane path:first-child {
+  fill: #fffdf6;
+  stroke: rgb(16 43 51 / 0.35);
+  stroke-width: 0.8;
+}
+
+/* ───────────────── Hero: bayangan kontak & sparkle ───────────────── */
+.hero-shadow {
+  background: radial-gradient(closest-side, rgb(0 0 0 / 0.75), rgb(0 0 0 / 0.35) 55%, transparent);
+  filter: blur(3px);
+}
+html[data-theme="paper"] .hero-shadow {
+  background: radial-gradient(closest-side, rgb(60 48 20 / 0.42), rgb(60 48 20 / 0.18) 55%, transparent);
+}
+.hero-spark {
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  transition: scale 0.3s var(--ease-spring);
+}
+.hero-spark.is-pop {
+  scale: 1.3;
 }

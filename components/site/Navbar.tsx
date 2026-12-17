@@ -61,6 +61,36 @@ export default function Navbar() {
         return () => offs.forEach((f) => f());
     }, []);
 
+    // logo fixed menyingkir saat akan menabrak judul seksi (scroll manual maupun anchor)
+    const logo = useRef<HTMLAnchorElement>(null);
+    const [clash, setClash] = useState(false);
+    useEffect(() => {
+        let raf = 0;
+        const check = () => {
+            raf = 0;
+            const el = logo.current;
+            if (!el) return;
+            const r = el.getBoundingClientRect();
+            const pad = 16;
+            const hit = Array.from(document.querySelectorAll<HTMLElement>("main section h2")).some((h) => {
+                const b = h.getBoundingClientRect();
+                return b.bottom > r.top - pad && b.top < r.bottom + pad && b.left < r.right + pad && b.right > r.left - pad;
+            });
+            setClash(hit);
+        };
+        const on = () => {
+            if (!raf) raf = requestAnimationFrame(check);
+        };
+        check();
+        window.addEventListener("scroll", on, { passive: true });
+        window.addEventListener("resize", on);
+        return () => {
+            cancelAnimationFrame(raf);
+            window.removeEventListener("scroll", on);
+            window.removeEventListener("resize", on);
+        };
+    }, []);
+
     const hide = `transition-[opacity,transform] duration-500 ease-out-expo ${past ? "pointer-events-none -translate-y-6 opacity-0" : ""}`;
     const dark = theme === "dark";
 
@@ -69,7 +99,13 @@ export default function Navbar() {
             {/* grid 3 kolom: pil selalu di tengah walau tag ID memanjang jadi "ID: SAMID" */}
             <nav aria-label="Navigasi utama" className="mx-auto grid h-16 max-w-[1600px] grid-cols-[1fr_auto_1fr] items-center gap-3 px-4 md:h-[4.5rem] md:px-8">
                 {/* tag ID: memanjang jadi "ID: SAMID" saat hover */}
-                <a href="#top" aria-label="Ke atas: Irsyad Dimas" className="group pointer-events-auto w-fit justify-self-start" data-magnet="0.2">
+                <a
+                    ref={logo}
+                    href="#top"
+                    aria-label="Ke atas: Irsyad Dimas"
+                    className={`group w-fit justify-self-start transition-[opacity,translate] duration-300 ease-out-expo ${clash ? "pointer-events-none -translate-y-3 opacity-0 focus-visible:pointer-events-auto focus-visible:translate-y-0 focus-visible:opacity-100" : "pointer-events-auto"}`}
+                    data-magnet="0.2"
+                >
                     <span className="idtag display display-wide inline-flex h-9 items-center bg-ivory px-3 text-[1.3rem] text-petrol shadow-[0_6px_18px_-8px_rgb(0_0_0/0.6)] md:h-10 md:text-[1.5rem]">
                         ID:
                         <span className="inline-block max-w-0 overflow-hidden whitespace-nowrap pr-[0.05em] text-[var(--idtag-accent)] transition-[max-width,margin] duration-500 ease-out-expo group-hover:ml-1.5 group-hover:max-w-[4.2em] group-focus-visible:ml-1.5 group-focus-visible:max-w-[4.2em]">

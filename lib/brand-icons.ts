@@ -20,3 +20,12 @@ export const BRAND = {
 } satisfies Record<string, BrandIcon>;
 
 export type BrandKey = keyof typeof BRAND;
+
+/** SQL Server tidak tersedia di simple-icons -> glyph basis data generik */
+export const SQLSERVER: BrandIcon = {
+  label: "SQL Server",
+  hex: "#CC2927",
+  path: "M12 2C7 2 3.5 3.6 3.5 5.5v13C3.5 20.4 7 22 12 22s8.5-1.6 8.5-3.5v-13C20.5 3.6 17 2 12 2Zm0 2c4.1 0 6.5 1.2 6.5 1.5S16.1 7 12 7 5.5 5.8 5.5 5.5 7.9 4 12 4Zm6.5 14.5c0 .3-2.4 1.5-6.5 1.5s-6.5-1.2-6.5-1.5v-2.9c1.5.8 3.9 1.4 6.5 1.4s5-.6 6.5-1.4v2.9Zm0-5c0 .3-2.4 1.5-6.5 1.5s-6.5-1.2-6.5-1.5v-2.9C7 11.4 9.4 12 12 12s5-.6 6.5-1.4v2.9Z",
+};
+
+export const brandOf = (k: BrandKey | "sqlserver"): BrandIcon => (k === "sqlserver" ? SQLSERVER : BRAND[k]);

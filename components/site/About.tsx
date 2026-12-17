@@ -8,12 +8,39 @@ import AlphaVideo from "./AlphaVideo";
 import Safe from "./Safe";
 import Split from "./Split";
 import { useMascot } from "./useMascot";
-import { ArrowFlip, ArrowNE, Glint, Rays } from "./ui";
+import { ArrowFlip, ArrowNE, Dot, Glint, Rays } from "./ui";
 
 const CLIPS: readonly Clip[] = ["idle", "reaction"];
 const DWELL = 300; // ms kursor bertahan sebelum Reaction
 const COOLDOWN = 10000; // ms jeda sebelum Reaction boleh lagi
 const BASE_ROT = -5;
+
+/** goresan pena: kurva Bezier dengan ketebalan meruncing di kedua ujung (deterministik, aman SSR) */
+type Pt = readonly [number, number];
+function brush(p: readonly [Pt, Pt, Pt, Pt], w: number, n = 18) {
+    const at = (u: number): Pt => {
+        const k = [(1 - u) ** 3, 3 * u * (1 - u) ** 2, 3 * u * u * (1 - u), u ** 3];
+        return [k.reduce((a, c, i) => a + c * p[i][0], 0), k.reduce((a, c, i) => a + c * p[i][1], 0)];
+    };
+    const top: string[] = [];
+    const bot: string[] = [];
+    for (let i = 0; i <= n; i++) {
+        const u = i / n;
+        const [x, y] = at(u);
+        const [x1, y1] = at(Math.max(0, u - 0.001));
+        const [x2, y2] = at(Math.min(1, u + 0.001));
+        const len = Math.hypot(x2 - x1, y2 - y1) || 1;
+        const [nx, ny] = [-(y2 - y1) / len, (x2 - x1) / len];
+        const t = w * Math.sin(Math.PI * u) ** 0.22 * (0.8 + 0.2 * (1 - u)) + 0.9;
+        top.push(`${(x + nx * t).toFixed(1)} ${(y + ny * t).toFixed(1)}`);
+        bot.unshift(`${(x - nx * t).toFixed(1)} ${(y - ny * t).toFixed(1)}`);
+    }
+    return `M${[...top, ...bot].join(" L")}Z`;
+}
+const UNDERLINE = [
+    brush([[6, 33], [90, 20], [240, 11], [380, 15]], 4.4),
+    brush([[104, 44], [175, 37], [262, 23], [384, 17]], 3.9),
+];
 
 /**
  * Bingkai video di dalam foto: video 9:16 diperbesar & digeser supaya kepala-bahu mengisi foto
@@ -28,6 +55,8 @@ export default function About() {
     const photo = useRef<HTMLDivElement>(null);
     const scene = useRef<HTMLDivElement>(null);
     const sign = useRef<SVGPathElement>(null);
+    const underline = useRef<SVGSVGElement>(null);
+    const [steam, setSteam] = useState(0);
     const m = useMascot({ id: "polaroid", clips: CLIPS, root: photo, canIdle: () => !flippedRef.current });
 
     // klik/ketuk/Enter/Spasi: balik foto. Video sisi depan berhenti saat dibalik.
@@ -100,24 +129,40 @@ export default function About() {
         };
     }, []);
 
-    // tanda tangan tergambar sekali saat terlihat
+    // tanda tangan & garis bawah judul tergambar sekali saat terlihat
     useEffect(() => {
-        const p = sign.current;
-        if (!p) return;
+        // garis bawah diamati lewat induknya: elemen yang tersembunyi clip-path tidak selalu dilaporkan IO
+        const pairs = new Map<Element, Element>();
+        if (sign.current) pairs.set(sign.current, sign.current);
+        if (underline.current?.parentElement) pairs.set(underline.current.parentElement, underline.current);
         const io = new IntersectionObserver(
-            ([e]) => {
-                if (!e.isIntersecting) return;
-                p.classList.add("is-drawn");
-                io.disconnect();
+            (entries) => {
+                for (const e of entries) {
+                    if (!e.isIntersecting) continue;
+                    pairs.get(e.target)?.classList.add("is-drawn");
+                    io.unobserve(e.target);
+                }
             },
             { threshold: 0.6 },
         );
-        io.observe(p);
+        pairs.forEach((_, k) => io.observe(k));
         return () => io.disconnect();
     }, []);
 
+    // doodle kopi: uap singkat saat disentuh/dihover (sekali per sentuhan, tidak berulang)
+    const puff = () => {
+        if (isStaticMode() || document.documentElement.hasAttribute("data-paused")) return;
+        setSteam((n) => n + 1);
+    };
+
     return (
         <section id="tentang" aria-labelledby="tentang-title" className="wrap relative py-20 md:py-28" style={{ ["--maxw" as string]: "1280px" }}>
+            {/* judul seksi, sama seperti seksi lain */}
+            <h2 id="tentang-title" className="display h-section relative z-10 mb-12 text-ivory md:mb-16">
+                <Split text="Tentang">
+                    <Dot />
+                </Split>
+            </h2>
             <div className="grid items-center gap-14 md:grid-cols-[42fr_58fr] md:gap-12 lg:gap-20">
                 {/* polaroid: depan = Samid (video idle), belakang = "Di balik Samid" */}
                 <div data-rv="pop" className="relative mx-auto w-[min(78vw,21rem)] md:mx-0 md:ml-auto md:w-full md:max-w-[24rem]">
@@ -166,6 +211,7 @@ export default function About() {
                                         <span className="sr-only">Samid, avatar 3D Irsyad Dimas: bertopi terbalik, berkacamata, dan berjaket denim</span>
                                         <div aria-hidden className="pol-sheen pointer-events-none absolute inset-0" />
                                     </div>
+                                    <span aria-hidden className="pol-curl" />
                                     <p aria-hidden className="absolute bottom-[5.5%] left-[12%] -rotate-[6deg] font-hand text-[clamp(2rem,3.6vw,2.7rem)] leading-none text-[#1c2a31]">
                                         Samid
                                         <svg viewBox="0 0 200 20" className="-mt-1 ml-[8%] block w-[92%] text-[#1c2a31]" fill="none">
@@ -200,29 +246,48 @@ export default function About() {
                 </div>
 
                 <div className="relative">
-                    <h2 id="tentang-title" className="display h-section text-ivory">
+                    <h3 className="display text-[clamp(2.3rem,5.2vw,4.6rem)] text-ivory">
                         <Split text="Panggil aja" />
                         <span className="relative block w-fit">
-                            <Split text="Samid." />
-                            <svg aria-hidden viewBox="0 0 440 30" preserveAspectRatio="none" className="absolute -bottom-[0.16em] left-0 h-[0.16em] w-[102%] text-orange">
-                                <path
-                                    d="M3 18 C 60 9, 160 8, 250 11 S 400 16, 437 10 L 436 19 C 380 23, 300 18, 230 19 S 70 25, 5 26 Z"
-                                    fill="currentColor"
-                                />
+                            <Split text="Samid">
+                                <Dot />
+                            </Split>
+                            {/* dua goresan pena oranye yang meruncing, tergambar sekali dari kiri */}
+                            <svg
+                                ref={underline}
+                                aria-hidden
+                                viewBox="0 0 390 48"
+                                preserveAspectRatio="none"
+                                className="draw-once absolute -bottom-[0.19em] -left-[0.12em] h-[0.24em] w-[98%] text-orange"
+                            >
+                                <path d={UNDERLINE[0]} fill="currentColor" />
+                                <path d={UNDERLINE[1]} fill="currentColor" />
                             </svg>
                         </span>
-                    </h2>
+                    </h3>
                     <div data-rv className="mt-9 max-w-[30rem] space-y-4 text-[clamp(1.02rem,1.25vw,1.2rem)] font-medium leading-[1.55] text-ivory/90">
                         <p>Saya Irsyad Dimas, mahasiswa Teknik Informatika di Politeknik Negeri Malang.</p>
                         <p>Saya suka bikin aplikasi web dan bereksperimen dengan data dan IoT.</p>
                     </div>
-                    <div data-rv className="mt-8 flex gap-8 text-[clamp(1rem,1.15vw,1.1rem)]">
+                    <div data-rv className="mt-8 flex items-end gap-8 text-[clamp(1rem,1.15vw,1.1rem)]">
                         <a href={profile.contacts.github} target="_blank" rel="noopener noreferrer" className="link-u">
                             GitHub <ArrowNE />
                         </a>
                         <a href={profile.contacts.linkedin} target="_blank" rel="noopener noreferrer" className="link-u">
                             LinkedIn <ArrowNE />
                         </a>
+                        {/* doodle kopi (dekoratif; disembunyikan di layar sempit) */}
+                        <span aria-hidden className="coffee ml-4 hidden w-[4.25rem] text-ivory sm:block" onPointerEnter={puff} onPointerDown={puff}>
+                            <svg viewBox="0 0 70 70" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" className="w-full overflow-visible">
+                                <g key={steam} className={steam ? "coffee-steam is-on" : "coffee-steam"} stroke="#ff6035" strokeWidth="2.6">
+                                    <path d="M24 20 c -5 -5 5 -8 0 -14" />
+                                    <path d="M34 18 c -5 -5 5 -8 0 -14" />
+                                </g>
+                                <path d="M12 30 h34 v14 a15 15 0 0 1 -15 15 h-4 a15 15 0 0 1 -15 -15 Z" />
+                                <path d="M46 34 h4 a7 7 0 0 1 0 14 h-5" />
+                                <path d="M54 20 l6 -5 M57 27 l8 -1" stroke="#ff6035" strokeWidth="2.6" />
+                            </svg>
+                        </span>
                     </div>
                 </div>
             </div>

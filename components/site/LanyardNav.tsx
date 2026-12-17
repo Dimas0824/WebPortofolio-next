@@ -181,6 +181,7 @@ export default function LanyardNav() {
     }, []);
 
     const cur = SECTIONS[active] ?? SECTIONS[0];
+    const bare = cur.id === "pengalaman" && !open;
 
     return (
         <>
@@ -193,9 +194,10 @@ export default function LanyardNav() {
             >
                 <div ref={swing} className="flex flex-col items-center" style={{ transformOrigin: "50% 0%" }}>
                     {/* tali lanyard dari tepi atas layar */}
-                    <div aria-hidden className="strap h-5 w-3 rounded-b-sm shadow-[2px_0_6px_rgb(0_0_0/0.25)] lg:h-14 lg:w-4" />
+                    {/* di seksi Pengalaman tali disembunyikan: lanyard fisik di seksi itu satu-satunya tali */}
+                    <div aria-hidden className={`strap h-5 w-3 rounded-b-sm shadow-[2px_0_6px_rgb(0_0_0/0.25)] transition-opacity duration-500 lg:h-14 lg:w-4 ${bare ? "opacity-0" : ""}`} />
                     {/* klip baja */}
-                    <div aria-hidden className="relative -mt-1 h-5 w-6 lg:h-6 lg:w-7">
+                    <div aria-hidden className={`relative -mt-1 h-5 w-6 transition-opacity duration-500 lg:h-6 lg:w-7 ${bare ? "opacity-0" : ""}`}>
                         <div className="absolute inset-x-1 top-0 h-3 rounded-t-md border-[3px] border-b-0 border-[#a7afb1]" />
                         <div className="absolute inset-x-[5px] top-2 h-4 rounded-[5px] bg-[linear-gradient(90deg,#7c8587,#e5e9e8_45%,#9aa3a5_60%,#6b7476)] shadow-[0_3px_6px_rgb(0_0_0/0.35)] lg:inset-x-[6px] lg:h-5" />
                     </div>
