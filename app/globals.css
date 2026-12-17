@@ -980,3 +980,222 @@ html[data-theme="paper"] .hero-shadow {
 .hero-spark.is-pop {
   scale: 1.3;
 }
+
+/* ───────────────── Proyek: folder fisik + Polaroid (DOM/CSS, berfungsi sejak first paint) ───────────────── */
+.pf-folder {
+  --f-color: #2f7a74;
+  --f-dark: #24625d;
+  --f-tab: #5aa39a;
+  --f-ink: #13232b;
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 1.42;
+  perspective: 900px;
+  touch-action: pan-y pinch-zoom;
+  transition: transform 380ms var(--ease-out-expo);
+  border-radius: 10px;
+  outline-offset: 6px;
+  container-type: inline-size;
+}
+.pf-folder[data-c="db"] { --f-color: #e3d3a8; --f-dark: #cbb886; --f-tab: #eadcb8; }
+.pf-folder[data-c="ai"] { --f-color: #df6a30; --f-dark: #bd5221; --f-tab: #e98452; }
+.pf-folder[data-c="iot"] { --f-color: #6e98b4; --f-dark: #557d98; --f-tab: #8fb1c8; }
+.pf-folder[data-c="all"] { --f-color: #2c3f45; --f-dark: #1f2f34; --f-tab: #3e565d; }
+.pf-folder:disabled { cursor: not-allowed; filter: saturate(0.35); opacity: 0.6; }
+
+.pf-tex {
+  background-image:
+    radial-gradient(120% 90% at 15% 0%, rgb(255 255 255 / 0.16), transparent 55%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .22 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+.pf-back {
+  position: absolute;
+  inset: 10% 0 0 0;
+  border-radius: 5px 10px 8px 8px;
+  background-color: var(--f-dark);
+}
+.pf-tab {
+  position: absolute;
+  left: 7%;
+  top: 0.5%;
+  width: 30%;
+  height: 13%;
+  background-color: var(--f-tab);
+  clip-path: polygon(0 100%, 0 28%, 6% 0, 70% 0, 82% 55%, 100% 100%);
+  color: var(--f-ink);
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(0.8rem, 1.2vw, 1.05rem);
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  padding-left: 9%;
+}
+.pf-papers {
+  position: absolute;
+  left: 30%;
+  right: 4%;
+  top: 14%;
+  height: 22%;
+  border-radius: 3px;
+  background: #f1e9d3;
+  box-shadow: 0 -3px 0 #e2d7ba, 0 -6px 0 #d3c6a3;
+  transform: rotate(-0.8deg);
+}
+.pf-fan {
+  position: absolute;
+  inset: 2% 10% 40% 6%;
+  pointer-events: none;
+}
+.pf-shot {
+  position: absolute;
+  bottom: 0;
+  width: 36%;
+  aspect-ratio: 0.84;
+  padding: 5% 5% 14%;
+  border-radius: 3px;
+  transform-origin: 50% 100%;
+  transform: translate(var(--fx), 78%) rotate(0deg);
+  transition: transform 420ms var(--ease-out-expo);
+  transition-delay: var(--fd, 0ms);
+}
+.pf-shot > div { height: 100%; overflow: hidden; border-radius: 2px; position: relative; }
+.pf-front {
+  position: absolute;
+  left: 2.5%;
+  right: 0;
+  bottom: 0;
+  top: 23%;
+  border-radius: 4px 6px 10px 10px;
+  background-color: var(--f-color);
+  transform-origin: 50% 100%;
+  transition: transform 400ms var(--ease-out-expo);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.28), inset 0 -10px 18px -12px rgb(0 0 0 / 0.35);
+}
+/* lipatan samping */
+.pf-front::before {
+  content: "";
+  position: absolute;
+  left: -3.2%;
+  top: 6%;
+  bottom: 3%;
+  width: 4%;
+  background: var(--f-dark);
+  clip-path: polygon(100% 0, 0 12%, 0 92%, 100% 100%);
+}
+.pf-label {
+  position: absolute;
+  left: 13%;
+  top: 22%;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.45em;
+  padding: 0.35em 0.7em;
+  border-radius: 4px;
+  background: #f4ecd7;
+  color: var(--f-ink);
+  box-shadow: 0 2px 0 rgb(0 0 0 / 0.12);
+  white-space: nowrap;
+}
+@container (max-width: 250px) {
+  .pf-label { left: 9%; top: 16%; flex-direction: column; align-items: flex-start; gap: 0.3em; padding: 0.4em 0.6em; }
+}
+.pf-doodle {
+  position: absolute;
+  right: 7%;
+  bottom: 9%;
+  width: 26%;
+  color: var(--f-ink);
+  opacity: 0.85;
+}
+.pf-folder::after {
+  content: "";
+  position: absolute;
+  left: 5%;
+  right: 3%;
+  bottom: -5%;
+  height: 9%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, var(--shade), transparent);
+  z-index: -1;
+  opacity: 0.75;
+}
+/* peek: pointer presisi / fokus keyboard (diatur lewat data-peek) */
+.pf-folder[data-peek="true"] { transform: translateY(-6px) rotate(-1.6deg); }
+.pf-folder[data-peek="true"] .pf-front { transform: rotateX(-15deg); }
+.pf-folder[data-peek="true"] .pf-shot { transform: translate(var(--fx), -18%) rotate(var(--fr)); }
+/* sentuh: cukup tepi foto yang terlihat */
+@media (hover: none) {
+  .pf-shot { transform: translate(var(--fx), 52%) rotate(calc(var(--fr) * 0.4)); }
+}
+.pf-calm .pf-folder,
+.pf-calm .pf-front,
+.pf-calm .pf-shot { transition: none; }
+.pf-calm .pf-folder[data-peek="true"] { transform: none; }
+.pf-calm .pf-folder[data-peek="true"] .pf-front { transform: none; }
+.pf-calm .pf-folder[data-peek="true"] .pf-shot { transform: translate(var(--fx), 78%); }
+
+/* pintasan kategori (tab folder) di header terbuka */
+.pf-chip {
+  --f-color: #5aa39a;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0.55rem 1.05rem 0.4rem;
+  border-radius: 4px 6px 6px 6px;
+  background-color: var(--f-color);
+  color: #13232b;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(0.95rem, 1.15vw, 1.1rem);
+  box-shadow: 0 6px 12px -8px var(--shade);
+  transition: transform 200ms var(--ease-out-expo);
+  touch-action: pan-y pinch-zoom;
+}
+.pf-chip::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: -9px;
+  width: 42%;
+  height: 10px;
+  background: inherit;
+  clip-path: polygon(0 100%, 0 25%, 8% 0, 74% 0, 100% 100%);
+}
+.pf-chip:hover { transform: translateY(-2px); }
+.pf-chip[data-c="db"] { --f-color: #e3d3a8; }
+.pf-chip[data-c="ai"] { --f-color: #e9804b; }
+.pf-chip[data-c="iot"] { --f-color: #8fb1c8; }
+.pf-chip:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+
+/* Polaroid */
+.pf-card {
+  --r: 0deg;
+  position: relative;
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 4.5% 4.5% 0;
+  border-radius: 4px;
+  transform: rotate(var(--r));
+  transition: transform 260ms var(--ease-out-expo), box-shadow 260ms;
+  touch-action: pan-y pinch-zoom;
+  color: #13232b;
+  outline-offset: 5px;
+}
+@media (max-width: 767px) {
+  .pf-card { transform: rotate(calc(var(--r) * 0.5)); }
+}
+.pf-card:hover,
+.pf-card:focus-visible { transform: translateY(-5px) rotate(0deg); }
+.pf-calm .pf-card { transition: none; }
+.pf-photo { position: relative; aspect-ratio: 4 / 3; overflow: hidden; border-radius: 2px; container-type: inline-size; }
+.pf-cap { padding: 0.85rem 0.25rem 1.1rem; }
+
+/* dialog detail: tanpa animasi sheet bawaan (foto yang membesar sudah menjadi transisinya) */
+dialog.sheet.pf-sheet[open] .sheet-panel { animation: none; }
+dialog.sheet.pf-sheet {
+  height: 100dvh;
+}

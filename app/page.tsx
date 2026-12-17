@@ -6,10 +6,10 @@ import Projects from "@/components/site/Projects";
 import MotionRuntime from "@/components/site/MotionRuntime";
 import Safe from "@/components/site/Safe";
 import Tech from "@/components/site/Tech";
-import { getWorksSplit } from "@/lib/data";
+import { getWorks } from "@/lib/data";
 
 export default function Page() {
-    const { all, featured } = getWorksSplit();
+    const all = getWorks();
     return (
         <main id="konten" className="overflow-x-clip">
             <Safe>
@@ -19,7 +19,7 @@ export default function Page() {
                 <About />
             </Safe>
             <Safe>
-                <Projects featured={featured} all={all} />
+                <Projects all={all} />
             </Safe>
             <Safe>
                 <Experience />

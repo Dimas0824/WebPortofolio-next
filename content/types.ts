@@ -39,6 +39,12 @@ export type PortfolioItem = {
     preview?: PreviewKind;
     /** Screenshot asli (opsional). Bila diisi, menggantikan pratinjau berkode. */
     image?: string;
+    /** Beberapa screenshot asli (opsional) -> thumbnail di detail. */
+    images?: string[];
+    /** Peran di proyek (opsional; baris disembunyikan bila kosong). */
+    role?: string;
+    /** URL demo publik (opsional; tombol hanya tampil bila valid). */
+    demo?: string;
 };
 
 export type ExpertiseGroup = {
