@@ -2,14 +2,14 @@
 import { useEffect, useRef, useState } from "react";
 import profile from "@/content/profile";
 import { MOTION_EVENT, isMotionPaused, setMotionPaused } from "@/lib/mascot";
-import { MEDIA, type Clip } from "@/lib/media";
+import { MEDIA, type Clip, isStaticMode } from "@/lib/media";
 import AlphaVideo from "./AlphaVideo";
 import Safe from "./Safe";
 import Split from "./Split";
 import { useMascot } from "./useMascot";
 import { ArrowNE, ArrowUp, Dot } from "./ui";
 
-const CLIPS: readonly Clip[] = ["idle", "wave"];
+const CLIPS: readonly Clip[] = ["idle", "wave", "reaction"];
 
 type CopyState = "idle" | "ok" | "fail";
 
@@ -23,6 +23,42 @@ export default function Contact() {
     const [paused, setPaused] = useState(false);
     const copyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
     const waved = useRef(false);
+    const plane = useRef<SVGGElement>(null);
+    const flight = useRef<SVGPathElement>(null);
+    const [aim, setAim] = useState(false);
+
+    // pesawat diletakkan di ujung jalur, menghadap arah jalur
+    const placeAt = (path: SVGPathElement, g: SVGGElement, t: number) => {
+        const L = path.getTotalLength();
+        const p = path.getPointAtLength(L * t);
+        const q = path.getPointAtLength(Math.min(L, L * t + 1));
+        const o = path.getPointAtLength(Math.max(0, L * t - 1));
+        const ang = (Math.atan2(q.y - o.y, q.x - o.x) * 180) / Math.PI;
+        g.setAttribute("transform", `translate(${p.x.toFixed(1)} ${p.y.toFixed(1)}) rotate(${ang.toFixed(1)})`);
+    };
+    const flyRaf = useRef(0);
+    useEffect(() => {
+        if (plane.current && flight.current) placeAt(flight.current, plane.current, 1);
+        return () => cancelAnimationFrame(flyRaf.current);
+    }, []);
+
+    // klik "Kirim email": pesawat terbang mengikuti jalur. Tidak menahan mailto (tanpa preventDefault).
+    const fly = () => {
+        const g = plane.current;
+        const path = flight.current;
+        if (!g || !path || isStaticMode() || isMotionPaused()) return;
+        cancelAnimationFrame(flyRaf.current);
+        const t0 = performance.now();
+        const D = 1100;
+        const step = (now: number) => {
+            const k = Math.min(1, (now - t0) / D);
+            const e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+            placeAt(path, g, e);
+            g.style.opacity = String(Math.min(1, k * 8));
+            if (k < 1) flyRaf.current = requestAnimationFrame(step);
+        };
+        flyRaf.current = requestAnimationFrame(step);
+    };
 
     // lambai sekali saat Kontak pertama terlihat; sesudahnya idle
     useEffect(() => {
@@ -56,6 +92,8 @@ export default function Contact() {
         try {
             await navigator.clipboard.writeText(email);
             setCopy("ok");
+            // reaksi avatar atas salinan yang berhasil
+            m.play("reaction", { user: true });
             copyTimer.current = setTimeout(() => setCopy("idle"), 2000);
         } catch {
             // gagal: alamat diseleksi supaya bisa disalin manual
@@ -86,11 +124,19 @@ export default function Contact() {
                             <Dot />
                         </Split>
                     </h2>
-                    <div data-rv className="mt-8 flex flex-wrap items-center gap-x-8 gap-y-3">
-                        <a href={`mailto:${email}`} className="pill pill-cta px-6 py-3 text-[clamp(1rem,1.2vw,1.15rem)]">
+                    <div data-rv className="mt-8 flex flex-wrap items-center gap-x-3 gap-y-3 sm:gap-x-8">
+                        <a
+                            href={`mailto:${email}`}
+                            onClick={fly}
+                            onPointerEnter={() => setAim(true)}
+                            onPointerLeave={() => setAim(false)}
+                            onFocus={() => setAim(true)}
+                            onBlur={() => setAim(false)}
+                            className="pill pill-cta px-6 py-3 text-[clamp(1rem,1.2vw,1.15rem)]"
+                        >
                             Kirim email <ArrowNE />
                         </a>
-                        <button type="button" onClick={doCopy} className="min-h-11 text-[clamp(1rem,1.2vw,1.15rem)] font-bold text-ivory transition-colors hover:text-orange">
+                        <button type="button" onClick={doCopy} className="copy-email inline-flex min-h-11 min-w-[6.8em] items-center gap-2 text-[clamp(1rem,1.2vw,1.15rem)] font-bold text-ivory transition-colors hover:text-orange">
                             {copy === "ok" ? (
                                 <span className="inline-flex items-center gap-2 text-orange">
                                     Tersalin
@@ -104,13 +150,40 @@ export default function Contact() {
                                         strokeLinecap="round"
                                         strokeLinejoin="round"
                                     >
-                                        <path d="M4 12.5 9.5 18 20 6" />
+                                        <path className="copy-tick" pathLength="1" d="M4 12.5 9.5 18 20 6" />
                                     </svg>
                                 </span>
                             ) : (
-                                "Salin email"
+                                <>
+                                    Salin email
+                                    <svg aria-hidden viewBox="0 0 24 24" className="size-[1em] overflow-visible" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                                        <path d="M5 16H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v1" />
+                                        <rect x="8" y="8" width="13" height="13" rx="2" />
+                                    </svg>
+                                </>
                             )}
                         </button>
+                        {/* pesawat kertas di ruang antara CTA dan avatar (layar lebar saja) */}
+                        <svg aria-hidden viewBox="0 0 220 110" className={`paper-flight hidden h-[6.5rem] min-w-[10rem] flex-1 self-end overflow-visible lg:block ${aim ? "is-aim" : ""}`}>
+                            <path
+                                ref={flight}
+                                d="M2 96 C 40 100, 70 92, 86 74 C 100 58, 82 44, 74 56 C 66 70, 96 78, 120 66 C 150 52, 176 34, 206 16"
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth="2"
+                                strokeDasharray="6 7"
+                                strokeLinecap="round"
+                                className="text-ivory/45"
+                            />
+                            <g ref={plane} transform="translate(206 16) rotate(-31)">
+                                <g className="paper-plane">
+                                    {/* hidung pesawat di titik jalur, menghadap +x */}
+                                    <path d="M6 0 L-26 -12 L-14 0 L-26 12 Z" fill="#f2efda" />
+                                    <path d="M6 0 L-14 0 L-26 12 Z" fill="#c9c4ad" />
+                                    <path d="M-14 0 L-20 4 L-17 0 Z" fill="#ff6035" />
+                                </g>
+                            </g>
+                        </svg>
                     </div>
                     <p data-rv className="mt-6 text-[clamp(1.1rem,1.8vw,1.75rem)] font-bold text-ivory">
                         {/* klik alamat = salin; teks tetap bisa diseleksi manual */}

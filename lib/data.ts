@@ -89,3 +89,8 @@ export function usesTech(w: PortfolioItem, label: string) {
 export const FILTER_EVENT = "proyek:filter";
 export const TECH_SELECT_EVENT = "teknologi:select";
 export type FilterDetail = { group?: TechGroup; tech?: string; from?: TechGroup };
+
+/** Proyek yang memakai teknologi `label`, dalam urutan kurasi (satu sumber dengan arsip). */
+export function worksUsing(label: string): Work[] {
+    return getWorks().filter((w) => usesTech(w, label));
+}
