@@ -1,7 +1,18 @@
 "use client";
 import { type RefObject, useCallback, useEffect, useRef, useState } from "react";
 import { type Clip, canPlayMascot, isStaticMode } from "@/lib/media";
+import { queueGpuWork } from "@/lib/gpuQueue";
 import { isOwner, registerPlayer, setVisible, touchPlayer } from "@/lib/mascot";
+
+/**
+ * Gambar diam dulu, video (konteks WebGL + upload frame) menyusul lewat antrean GPU setelah halaman dimuat.
+ * Hero segera (±0,3 s setelah load, tak menunggu lama); avatar di seksi bawah bergiliran saat scroll diam.
+ */
+const UPGRADE: Record<string, { prio: number; quiet: number; maxWait: number }> = {
+    hero: { prio: 0, quiet: 120, maxWait: 600 },
+    polaroid: { prio: 1, quiet: 500, maxWait: Infinity },
+    contact: { prio: 2, quiet: 500, maxWait: Infinity },
+};
 
 type Opts = {
     /** id unik di halaman (koordinator) */
@@ -41,9 +52,15 @@ export function useMascot({ id, clips, root, canIdle = () => true, nearMargin = 
     const modeRef = useRef(mode);
     modeRef.current = mode;
 
+    // diam -> video saat giliran antrean GPU tiba; slot dilepas saat klip mulai berjalan / gagal
+    const release = useRef<(() => void) | null>(null);
     useEffect(() => {
-        setMode(!isStaticMode() && canPlayMascot() ? "video" : "still");
-    }, []);
+        if (isStaticMode() || !canPlayMascot()) return void setMode("still");
+        const u = UPGRADE[id] ?? { prio: 3, quiet: 500, maxWait: Infinity };
+        const r = queueGpuWork({ ...u, hold: 1500, start: () => setMode("video") });
+        release.current = r;
+        return r;
+    }, [id]);
 
     const allowed = (c: Clip) => c !== "idle" || canIdleRef.current();
 
@@ -179,6 +196,7 @@ export function useMascot({ id, clips, root, canIdle = () => true, nearMargin = 
 
     /** handler onPlaying per klip: tampilkan lapisan yang benar-benar berjalan */
     const playing = useCallback((c: Clip) => {
+        release.current?.();
         if (c === active.current) setShown(c);
     }, []);
 
@@ -209,5 +227,10 @@ export function useMascot({ id, clips, root, canIdle = () => true, nearMargin = 
         [],
     );
 
-    return { mode, shown, near, play, ended, playing, stop, resume, videoRef, fail: () => setMode("still") };
+    const fail = useCallback(() => {
+        release.current?.();
+        setMode("still");
+    }, []);
+
+    return { mode, shown, near, play, ended, playing, stop, resume, videoRef, fail };
 }

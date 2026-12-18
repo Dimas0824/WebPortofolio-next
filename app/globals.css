@@ -88,8 +88,7 @@ html[data-theme="paper"] {
 
 /* "Pulau gelap": benda bertinta tetap (kartu ID teal, sampul proyek, stempel) memakai token Darkroom
    di kedua tema, supaya teks di dalamnya tetap krem di atas teal. */
-.on-dark,
-.navcard {
+.on-dark {
   --color-ivory: #f2efda;
   --color-strong: #ffffff;
   --color-muted: #a9bdbb;
@@ -166,7 +165,8 @@ html[data-theme="paper"] {
     radial-gradient(100% 70% at 50% -20%, var(--vignette), transparent 60%),
     var(--color-petrol);
 }
-.site-bg::after {
+.site-bg::after,
+.navcard::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -174,8 +174,8 @@ html[data-theme="paper"] {
   mix-blend-mode: soft-light;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
-/* Paper: serat kertas gelap tipis (latar saja; wajah, video, screenshot, dan teks berada di atasnya) */
-html[data-theme="paper"] .site-bg::after {
+/* Serat kertas untuk latar halaman dan badge navigasi. */
+html[data-theme="paper"] :is(.site-bg, .navcard)::after {
   opacity: 0.07;
   mix-blend-mode: multiply;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .28 0 0 0 0 .15 0 0 0 1.1 -.1'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
@@ -482,7 +482,8 @@ html[data-motion="on"]:not([data-rm]) .sign-path:not(.is-drawn) {
 }
 
 /* ───────────────── Macropad (Teknologi) ─────────────────
-   Casing teal + PCB + keycap grafit atau gading sesuai tema. --drag-rx/--drag-ry = putaran bingkai (±6°) dari TechMacropad. */
+   Murni CSS (SSR). Casing petrol + PCB; keycap gading satu keluarga dengan .keycap-mini (Paper: petrol),
+   keycap terpilih jadi oranye CTA. --drag-rx/--drag-ry = kemiringan bingkai (±6°) dari TechMacropad. */
 .macropad-wrap {
   width: min(100%, 24rem);
   perspective: 1400px;
@@ -495,23 +496,29 @@ html[data-motion="on"]:not([data-rm]) .sign-path:not(.is-drawn) {
 .macropad {
   --drag-rx: 0deg;
   --drag-ry: 0deg;
+  /* keycap: atas, dish, sisi 1, sisi 2, legenda */
+  --cap-a: #f7f3e1;
+  --cap-b: #e6dfc2;
+  --cap-dish: #fffdf2;
+  --cap-side: #cdc39f;
+  --cap-base: #a99d78;
+  --cap-ink: var(--color-ink);
+  --cap-num: #7d7558;
   position: relative;
   aspect-ratio: 1 / 0.93;
   border-radius: 10%;
-  padding: 7.5%;
+  padding: 7.5% 7.5% 9.5%;
   background: linear-gradient(150deg, #25474e, #102b33 55%, #0c2227);
-  border: 1px solid rgb(160 225 222 / 0.3);
+  border: 1px solid rgb(160 225 222 / 0.26);
   box-shadow:
-    inset 0 2px 0 rgb(255 255 255 / 0.2),
-    inset 0 -12px 26px rgb(0 0 0 / 0.35),
-    0 2px 0 rgb(120 200 198 / 0.3),
+    inset 0 2px 0 rgb(255 255 255 / 0.16),
+    inset 0 -10px 22px rgb(0 0 0 / 0.32),
     0 9px 0 rgb(16 54 60 / 0.92),
     0 12px 0 rgb(8 30 34 / 0.95),
     0 46px 60px -22px var(--shade);
   transform: rotateX(calc(10deg + var(--drag-rx))) rotateY(var(--drag-ry));
   transform-style: preserve-3d;
   transition: transform 0.65s var(--ease-spring);
-  backdrop-filter: blur(3px);
 }
 @media (min-width: 1024px) {
   .macropad {
@@ -528,30 +535,22 @@ html[data-motion="on"]:not([data-rm]) .sign-path:not(.is-drawn) {
   cursor: grabbing;
 }
 html[data-theme="paper"] .macropad {
+  --cap-a: #1f4a54;
+  --cap-b: #123540;
+  --cap-dish: #2a5a64;
+  --cap-side: #0d2a32;
+  --cap-base: #081c22;
+  --cap-ink: #f3efdf;
+  --cap-num: #a8c5bc;
   background: linear-gradient(150deg, #c5d9cc, #92b3aa 55%, #779c97);
   border-color: rgb(16 43 51 / 0.35);
   box-shadow:
     inset 0 2px 0 rgb(255 255 255 / 0.25),
-    inset 0 -12px 26px rgb(0 0 0 / 0.3),
+    inset 0 -10px 22px rgb(0 0 0 / 0.24),
     0 9px 0 #628783,
     0 12px 0 #4c706c,
     0 40px 50px -24px var(--shade);
 }
-.mp-screw {
-  position: absolute;
-  width: 5.6%;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background:
-    linear-gradient(45deg, transparent 44%, rgb(40 46 48 / 0.85) 44% 56%, transparent 56%),
-    linear-gradient(-45deg, transparent 44%, rgb(40 46 48 / 0.85) 44% 56%, transparent 56%),
-    radial-gradient(circle at 35% 30%, #f1f4f3, #9aa3a5 60%, #646d6f);
-  box-shadow: 0 1px 2px rgb(0 0 0 / 0.5);
-}
-.mp-screw-tl { top: 2.6%; left: 2.6%; }
-.mp-screw-tr { top: 2.6%; right: 2.6%; }
-.mp-screw-bl { bottom: 2.6%; left: 2.6%; }
-.mp-screw-br { bottom: 2.6%; right: 2.6%; }
 .mp-port {
   position: absolute;
   top: 1.2%;
@@ -579,6 +578,10 @@ html[data-theme="paper"] .macropad {
     inset 0 0 0 1px rgb(0 0 0 / 0.35),
     inset 0 6px 14px rgb(0 0 0 / 0.45);
 }
+html[data-theme="paper"] .mp-pcb {
+  background: linear-gradient(160deg, #97b8ad, #70978f);
+  box-shadow: inset 0 3px 12px rgb(16 43 51 / 0.32);
+}
 .mp-traces {
   position: absolute;
   inset: 0;
@@ -588,15 +591,18 @@ html[data-theme="paper"] .macropad {
 .mp-traces path {
   fill: none;
   stroke: #67afaf;
-  stroke-opacity: 0.45;
+  stroke-opacity: 0.4;
   stroke-width: 1.3;
   vector-effect: non-scaling-stroke;
   transition: stroke 0.25s, stroke-opacity 0.25s;
 }
 .mp-traces path.is-lit {
-  stroke: #ff6035;
+  stroke: var(--color-cta);
   stroke-opacity: 1;
   stroke-width: 2;
+}
+html[data-theme="paper"] .mp-traces path:not(.is-lit) {
+  stroke: #1b4849;
 }
 .mp-pad {
   position: absolute;
@@ -615,7 +621,7 @@ html[data-theme="paper"] .macropad {
 .mp-pad-3 { top: 82%; }
 .mp-pad.is-lit,
 .mp-port.is-lit {
-  border-color: #ff6035;
+  border-color: var(--color-cta);
   box-shadow: 0 0 10px 2px rgb(255 96 53 / 0.6);
 }
 .mp-grid {
@@ -646,75 +652,94 @@ html[data-theme="paper"] .macropad {
   background: #ffb08f;
   box-shadow: 0 0 8px 3px rgb(255 96 53 / 0.75);
 }
+
+/* keycap: badan + dish cekung (.mp-key-face), sisi tebal dari box-shadow bertumpuk */
 .mp-key {
   position: relative;
   display: block;
   width: 100%;
   height: 100%;
-  border-radius: 17%;
-  color: var(--color-ivory);
-  background: linear-gradient(165deg, #3a5961, #1c333b 58%, #102027);
+  border-radius: 16%;
+  color: var(--cap-ink);
+  background: linear-gradient(170deg, var(--cap-a), var(--cap-b));
   box-shadow:
-    inset 0 1px 1px rgb(196 234 232 / 0.3),
-    inset 0 -4px 6px rgb(0 0 0 / 0.4),
-    0 5px 0 #0b171c,
-    0 8px 0 #050e12,
-    0 14px 18px -6px rgb(0 0 0 / 0.9);
+    inset 0 1.5px 0 rgb(255 255 255 / 0.55),
+    inset 0 -3px 5px rgb(0 0 0 / 0.16),
+    0 4px 0 var(--cap-side),
+    0 7px 0 var(--cap-base),
+    0 16px 20px -8px rgb(0 0 0 / 0.75);
   transition:
     transform 0.42s var(--ease-spring),
     box-shadow 0.3s,
-    filter 0.2s;
+    background 0.25s,
+    color 0.25s;
   touch-action: manipulation;
 }
-.mp-key::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  pointer-events: none;
-  transition: box-shadow 0.3s;
+html[data-theme="paper"] .mp-key {
+  box-shadow:
+    inset 0 1.5px 0 rgb(255 255 255 / 0.16),
+    inset 0 -3px 5px rgb(0 0 0 / 0.25),
+    0 4px 0 var(--cap-side),
+    0 7px 0 var(--cap-base),
+    0 14px 18px -8px var(--shade);
 }
-.mp-key.is-on::after {
-  box-shadow: 0 3px 0 var(--color-orange), 0 6px 18px rgb(255 96 53 / 0.46);
-}
-.mp-key:hover,
-.mp-key:focus-visible {
-  filter: brightness(1.05);
+.mp-key:hover {
+  transform: translateY(1px);
 }
 .mp-key:focus-visible {
-  outline-offset: 5px;
+  outline: 2px solid var(--color-orange);
+  outline-offset: 6px;
 }
 .mp-key:active,
 .mp-key.is-pressed {
-  transform: translateY(4px);
+  transform: translateY(5px);
   transition-duration: 0.07s;
   box-shadow:
-    inset 0 1px 1px rgb(196 234 232 / 0.3),
-    inset 0 -4px 6px rgb(0 0 0 / 0.4),
-    0 3px 0 #050e12,
-    0 6px 10px -6px rgb(0 0 0 / 0.55);
+    inset 0 1.5px 0 rgb(255 255 255 / 0.4),
+    inset 0 -2px 4px rgb(0 0 0 / 0.16),
+    0 1px 0 var(--cap-side),
+    0 2px 0 var(--cap-base),
+    0 6px 10px -6px rgb(0 0 0 / 0.6);
+}
+/* terpilih: keycap "artisan" oranye CTA dengan legenda tinta, sama di dua tema */
+.mp-key.is-on {
+  --cap-a: #ff7a55;
+  --cap-b: #f2552b;
+  --cap-dish: #ff9572;
+  --cap-side: #c7401b;
+  --cap-base: #8f2a10;
+  --cap-ink: var(--color-ink);
+  --cap-num: rgb(19 35 43 / 0.6);
+}
+.mp-key.is-on:not(:active, .is-pressed) {
+  box-shadow:
+    inset 0 1.5px 0 rgb(255 255 255 / 0.45),
+    inset 0 -3px 5px rgb(0 0 0 / 0.16),
+    0 4px 0 var(--cap-side),
+    0 7px 0 var(--cap-base),
+    0 16px 26px -8px rgb(255 96 53 / 0.55);
 }
 .mp-key-face {
   position: absolute;
-  inset: 8% 8% 13%;
+  inset: 7% 8% 14%;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 6%;
-  border-radius: 15%;
-  background: linear-gradient(165deg, #20383f, #2e4850);
-  box-shadow:
-    inset 0 2px 6px rgb(3 13 17 / 0.38),
-    inset 0 -1px 0 rgb(146 206 208 / 0.22);
+  border-radius: 13%;
+  background: radial-gradient(120% 100% at 50% 0%, var(--cap-dish), var(--cap-b) 75%);
+  box-shadow: inset 0 1px 3px rgb(0 0 0 / 0.18), inset 0 -1px 0 rgb(255 255 255 / 0.25);
+  transition: background 0.25s;
 }
 .mp-num {
   position: absolute;
-  top: 6%;
-  right: 9%;
-  font-size: clamp(0.66rem, 0.9vw, 0.82rem);
-  font-weight: 800;
-  color: #a3c4c4;
+  top: 7%;
+  right: 10%;
+  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  font-size: clamp(0.62rem, 0.85vw, 0.78rem);
+  font-weight: 700;
+  color: var(--cap-num);
 }
 @media (hover: none) and (pointer: coarse) {
   .mp-num {
@@ -722,8 +747,8 @@ html[data-theme="paper"] .macropad {
   }
 }
 .mp-icon {
-  width: 36%;
-  height: 36%;
+  width: 34%;
+  height: 34%;
 }
 .mp-label {
   max-width: 92%;
@@ -731,48 +756,32 @@ html[data-theme="paper"] .macropad {
   font-weight: 800;
   line-height: 1.1;
   letter-spacing: -0.01em;
-  color: var(--color-ivory);
   text-align: center;
   overflow-wrap: anywhere;
 }
 
-html[data-theme="paper"] .mp-pcb {
-  background: linear-gradient(160deg, #97b8ad, #70978f);
-  box-shadow: inset 0 3px 12px rgb(16 43 51 / 0.32);
+/* plat nama di bibir bawah casing */
+.mp-plate {
+  position: absolute;
+  bottom: 2.6%;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  transform: translateX(-50%);
+  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  font-size: clamp(0.5rem, 0.7vw, 0.62rem);
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  white-space: nowrap;
+  color: rgb(160 225 222 / 0.5);
 }
-html[data-theme="paper"] .mp-traces path:not(.is-lit) {
-  stroke: #1b4849;
+.mp-plate-code {
+  width: 3.4em;
+  height: 0.9em;
 }
-html[data-theme="paper"] .mp-key {
-  background: linear-gradient(165deg, #fff9e9, #e6ddc5 58%, #c3b99f);
-  box-shadow:
-    inset 0 2px 1px rgb(255 255 255 / 0.8),
-    inset 0 -4px 6px rgb(99 83 54 / 0.22),
-    0 5px 0 #b8ac90,
-    0 8px 0 #998f78,
-    0 14px 18px -6px rgb(16 43 51 / 0.48);
-}
-html[data-theme="paper"] .mp-key:is(:active, .is-pressed) {
-  box-shadow: inset 0 1px 2px #fff, 0 3px 0 #998f78, 0 6px 10px -6px var(--shade);
-}
-html[data-theme="paper"] .mp-key-face {
-  background: linear-gradient(165deg, #ede5d1, #fff6e1);
-  box-shadow: inset 0 2px 6px rgb(92 81 57 / 0.18), inset 0 -1px 0 #fff;
-}
-html[data-theme="paper"] .mp-num {
-  color: #476464;
-}
-
-/* macropad 3D: tombol HTML transparan di atas keycap hasil proyeksi */
-.mp-hit {
-  border-radius: 16%;
-  background: transparent;
-  touch-action: manipulation;
-  -webkit-tap-highlight-color: transparent;
-}
-.mp-hit:focus-visible {
-  outline: 2px solid var(--color-orange);
-  outline-offset: 4px;
+html[data-theme="paper"] .mp-plate {
+  color: rgb(16 43 51 / 0.55);
 }
 
 /* jalur PCB di luar macropad */
@@ -872,19 +881,62 @@ dialog.sheet[open] .sheet-panel {
 
 /* ───────────────── Navigasi lanyard ───────────────── */
 .strap {
+  justify-content: center;
   background:
-    repeating-linear-gradient(35deg, transparent 0 3px, rgb(0 0 0 / 0.12) 3px 6px),
-    linear-gradient(90deg, #d9461f, #ff6035 45%, #e9542b);
+    repeating-linear-gradient(35deg, transparent 0 1px, rgb(52 13 0 / 0.16) 1px 2px),
+    repeating-linear-gradient(-35deg, transparent 0 1px, rgb(255 243 191 / 0.1) 1px 2px),
+    linear-gradient(90deg, #cc401b, #ff662b 14%, #fa5a21 84%, #bb3719);
+  box-shadow: inset 0 -3px 0 rgb(78 27 5 / 0.25), 2px 0 5px rgb(0 0 0 / 0.18);
 }
 .navcard {
-  background: linear-gradient(160deg, #1d4a52 0%, #153a42 45%, #0f2c33 100%);
+  color: var(--color-ivory);
+  background: linear-gradient(155deg, #1e363c, var(--color-petrol-hi) 48%, #0f2026);
   box-shadow:
-    inset 0 2px 0 rgb(255 255 255 / 0.14),
-    inset 0 -6px 14px rgb(0 0 0 / 0.25),
-    0 24px 40px -16px var(--shade);
+    inset 0 0 0 1px rgb(247 255 251 / 0.28),
+    inset 0 0 0 4px rgb(229 248 248 / 0.06),
+    inset 0 0 0 5px rgb(0 0 0 / 0.3),
+    0 2px 0 #040a0c,
+    0 6px 12px -5px var(--shade),
+    0 22px 36px -14px var(--shade);
 }
 html[data-theme="paper"] .navcard {
-  background: linear-gradient(160deg, #2b6f78 0%, #1e5560 45%, #17434d 100%);
+  background: linear-gradient(155deg, #fffdf2, var(--color-petrol) 62%, #ebe5d1);
+  box-shadow:
+    inset 0 0 0 1px rgb(44 55 45 / 0.35),
+    inset 0 0 0 4px rgb(255 255 255 / 0.55),
+    inset 0 0 0 5px rgb(44 55 45 / 0.17),
+    0 2px 0 #b4ad97,
+    0 6px 12px -5px var(--shade),
+    0 22px 36px -14px var(--shade);
+}
+.navcard::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 5px;
+  translate: -50% 0;
+  width: 20px;
+  height: 4px;
+  border-radius: 99px;
+  background: #273234;
+  box-shadow: inset 0 2px 3px #050b0c, 0 1px 1px rgb(255 255 255 / 0.55);
+}
+@media (min-width: 1024px) {
+  .navcard::before {
+    top: 7px;
+    width: 32px;
+    height: 6px;
+  }
+}
+.navcard::after {
+  pointer-events: none;
+  border-radius: inherit;
+}
+.nav-id {
+  padding: 0.25em 0.42em;
+  color: var(--color-petrol);
+  background: var(--color-ivory);
+  clip-path: polygon(0.28em 0, calc(100% - 0.28em) 0, 100% 0.28em, 100% calc(100% - 0.28em), calc(100% - 0.28em) 100%, 0.28em 100%, 0 calc(100% - 0.28em), 0 0.28em);
 }
 
 /* scrollbar halus */
