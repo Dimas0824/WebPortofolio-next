@@ -112,6 +112,7 @@ class Engine {
     }
 
     layout() {
+        this.settle();
         const r = this.cvs.parentElement!.getBoundingClientRect();
         this.W = r.width;
         this.H = r.height;
@@ -294,9 +295,10 @@ class Engine {
     };
 
     frame = (now: number) => {
+        this.raf = 0;
         if (this.mode === "anim") this.drawAnim((now - this.t0) / 1000);
-        else if (this.mode === "hover") this.drawHover();
-        if (this.mode !== "rest") this.raf = requestAnimationFrame(this.frame);
+        else if (this.mode === "hover" && !this.drawHover()) return;
+        if (!this.raf && this.mode !== "rest") this.loop();
     };
 
     drawAnim(t: number) {
@@ -365,7 +367,19 @@ class Engine {
         this.mx = x;
         this.my = y;
         if (this.isStatic) return;
+        if (this.mode === "hover" && !this.raf) this.loop();
         this.checkHover();
+    }
+    // Scroll atau perubahan layout membatalkan animasi dan menyisakan teks akhir.
+    settle() {
+        this.mx = this.my = -1e4;
+        if (this.mode === "rest") return;
+        cancelAnimationFrame(this.raf);
+        this.raf = 0;
+        this.mode = "rest";
+        this.ox.fill(0);
+        this.oy.fill(0);
+        this.rest();
     }
     checkHover() {
         if (this.mode !== "rest") return;
@@ -386,28 +400,30 @@ class Engine {
     }
     drawHover() {
         const P = this.hoverPts;
-        if (!P || !this.grad) return;
+        if (!P || !this.grad) return false;
         const ctx = this.ctx;
         const R = this.fs * 0.26;
         const b = this.box;
         const inside = this.mx > b.x - R && this.mx < b.x + b.w + R && this.my > b.y - R && this.my < b.y + b.h + R;
-        let energy = 0;
+        let maxStep = 0;
         for (let i = 0; i < P.n; i++) {
             const dx = P.x[i] - this.mx;
             const dy = P.y[i] - this.my;
-            const d = Math.hypot(dx, dy);
             let wx = 0;
             let wy = 0;
-            if (inside && d < R) {
+            if (inside && dx * dx + dy * dy < R * R) {
+                const d = Math.sqrt(dx * dx + dy * dy);
                 // tersibak seperti debu: arah & jarak diacak per partikel, bukan sinar radial rapi
                 const f = (1 - d / R) ** 1.6 * R * 0.5 * this.hr[i];
                 const a = Math.atan2(dy, dx) + this.ha[i];
                 wx = Math.cos(a) * f;
                 wy = Math.sin(a) * f - f * 0.25;
             }
-            this.ox[i] += (wx - this.ox[i]) * 0.16;
-            this.oy[i] += (wy - this.oy[i]) * 0.16;
-            energy += Math.abs(this.ox[i]) + Math.abs(this.oy[i]);
+            const sx = (wx - this.ox[i]) * 0.16;
+            const sy = (wy - this.oy[i]) * 0.16;
+            this.ox[i] += sx;
+            this.oy[i] += sy;
+            maxStep = Math.max(maxStep, Math.abs(sx), Math.abs(sy));
         }
         this.clear();
         this.drawText(ctx, this.word, this.grad);
@@ -431,12 +447,10 @@ class Engine {
             }
             ctx.fill();
         }
-        if (!inside && energy < 1) {
-            this.ox.fill(0);
-            this.oy.fill(0);
-            this.mode = "rest";
-            this.rest();
-        }
+        // Pertahankan frame terakhir saat kursor diam, lanjutkan saat pointer bergerak.
+        if (maxStep > 0.08) return true;
+        if (!inside) this.settle();
+        return false;
     }
 
     destroy() {
@@ -493,25 +507,30 @@ export default function ParticleName({
                 if (e.mode !== "anim") e.rest();
             });
         };
+        const hero = c.closest("section");
+        let lastScroll = -Infinity;
         const onMove = (ev: PointerEvent) => {
-            if (!eng.current || ev.pointerType !== "mouse") return;
+            if (!eng.current || ev.pointerType !== "mouse" || performance.now() - lastScroll < 140) return;
             const r = c.getBoundingClientRect();
             e.setPointer(ev.clientX - r.left, ev.clientY - r.top);
         };
+        const onLeave = () => e.setPointer(-1e4, -1e4);
         window.addEventListener("resize", onResize);
         window.addEventListener(THEME_EVENT, onTheme);
-        // scroll menggeser canvas di bawah kursor yang diam: anggap kursor keluar agar loop hover berhenti
         const onScroll = () => {
-            if (eng.current && e.mode === "hover") e.setPointer(-1e4, -1e4);
+            lastScroll = performance.now();
+            e.settle();
         };
-        window.addEventListener("pointermove", onMove, { passive: true });
+        hero?.addEventListener("pointermove", onMove, { passive: true });
+        hero?.addEventListener("pointerleave", onLeave);
         window.addEventListener("scroll", onScroll, { passive: true });
         return () => {
             alive = false;
             clearTimeout(rt);
             window.removeEventListener("resize", onResize);
             window.removeEventListener(THEME_EVENT, onTheme);
-            window.removeEventListener("pointermove", onMove);
+            hero?.removeEventListener("pointermove", onMove);
+            hero?.removeEventListener("pointerleave", onLeave);
             window.removeEventListener("scroll", onScroll);
             e.destroy();
             eng.current = null;

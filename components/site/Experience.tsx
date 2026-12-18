@@ -13,7 +13,7 @@ import { Dot } from "./ui";
 import { useMotionPrefs } from "./useMotionPrefs";
 import { useSceneActivity } from "./useSceneActivity";
 
-// WebGL + physics hanya di klien; disiapkan di luar layar sebelum seksi terlihat.
+// WebGL + physics hanya di klien saat pengunjung berhenti di kartu.
 const LanyardScene = dynamic(() => import("./LanyardScene"), { ssr: false });
 
 const HINT_KEY = "samid-hint-lanyard";

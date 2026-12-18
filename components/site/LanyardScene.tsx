@@ -8,7 +8,7 @@
  *
  * Gestur: tarik setelah ambang (mouse 6px; sentuh 8px & dominan horizontal). Gulir vertikal / pinch
  * membatalkan tarikan (touch-action: pan-y pinch-zoom di canvas). Ketuk tanpa tarik = balik kartu.
- * Disiapkan di luar layar (shader + physics mengendap), lalu diam; saat terlihat render-on-demand selama body Rapier bangun.
+ * Saat terlihat dan scroll berhenti, render sesuai permintaan selama body Rapier bangun atau kartu dibalik.
  */
 import { Canvas, type ThreeEvent, useFrame, useThree } from "@react-three/fiber";
 import {
@@ -44,8 +44,6 @@ const EYE = { y: SWIVEL_TOP + 0.042, r: 0.054, t: 0.022 };
 const SEG = 0.8;
 const REACH = SEG * 3 + CLIP_LEN;
 const STEP = 1 / 120;
-/** Lama physics berjalan di luar layar agar pita sudah mengendap saat seksi tiba */
-const PRIME_MS = 1600;
 const DRAG_SPEED = 4.5;
 const RELEASE_SPEED = 1.65;
 const ANCHOR = new THREE.Vector3(PIVOT[0], REST_Y + SLOT_Y + CLIP_LEN + SEG * 3, 0);
@@ -78,7 +76,7 @@ export default function LanyardScene(props: SceneProps) {
             <Canvas
                 frameloop="never"
                 dpr={[1, props.compact ? 1.25 : 1.5]}
-                gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }}
+                gl={{ antialias: false, alpha: true, powerPreference: "high-performance" }}
                 camera={{ fov: FOV, position: [0, 0, 14], near: 0.5, far: 60 }}
                 style={{ touchAction: "pan-y pinch-zoom" }}
                 onCreated={({ gl }) => {
@@ -114,10 +112,8 @@ function Stage(props: SceneProps & { wrap: RefObject<HTMLDivElement | null> }) {
         invalidate();
     }, [size.width, size.height, props.compact, camera, invalidate]);
 
-    // Pra-render di luar layar: shader dikompilasi paralel (KHR_parallel_shader_compile bila ada),
-    // lalu physics berjalan singkat sampai pita mengendap. Setelah itu diam total sampai terlihat.
+    // Kompilasi paralel bila tersedia. Render hanya berjalan saat kartu terlihat dan scroll diam.
     const [compiled, setCompiled] = useState(false);
-    const [priming, setPriming] = useState(true);
     useEffect(() => {
         let alive = true;
         precompile(gl, scene, camera).then(() => alive && setCompiled(true));
@@ -125,14 +121,7 @@ function Stage(props: SceneProps & { wrap: RefObject<HTMLDivElement | null> }) {
             alive = false;
         };
     }, [gl, scene, camera]);
-    useEffect(() => {
-        if (!compiled) return;
-        const t = setTimeout(() => setPriming(false), PRIME_MS);
-        return () => clearTimeout(t);
-    }, [compiled]);
-
-    // Rapier meminta frame selama ada body aktif. Putus loop saat tak terlihat / scroll.
-    const running = compiled && (props.active || priming);
+    const running = compiled && props.active;
     useEffect(() => {
         setFrameloop(running ? "demand" : "never");
         if (running) invalidate();
@@ -140,7 +129,7 @@ function Stage(props: SceneProps & { wrap: RefObject<HTMLDivElement | null> }) {
 
     const ready = useRef(false);
     useFrame(() => {
-        if (ready.current) return;
+        if (!running || ready.current) return;
         ready.current = true;
         props.onReady();
     });

@@ -47,7 +47,7 @@ export default function LanyardNav() {
     const frontBtn = useRef<HTMLButtonElement>(null);
     const menu = useRef<HTMLDivElement>(null);
     const [active, setActive] = useState(0);
-    const [progress, setProgress] = useState(0);
+    const progress = useRef<HTMLSpanElement>(null);
     const [open, setOpen] = useState(false);
     const [shown, setShown] = useState(false);
     const [theme, setTheme] = useState<Theme>("dark");
@@ -75,6 +75,7 @@ export default function LanyardNav() {
         gsap.set(el, { yPercent: -140, autoAlpha: 0 });
         let visible = false;
         let raf = 0;
+        let lastWidth = -1;
 
         const measure = () => {
             raf = 0;
@@ -104,7 +105,12 @@ export default function LanyardNav() {
             const end = i + 1 < tops.length ? tops[i + 1] : document.documentElement.scrollHeight;
             const frac = atEnd ? 1 : Math.max(0, Math.min(1, (line - start) / Math.max(1, end - start)));
             setActive(i);
-            setProgress((i + frac) / SECTIONS.length);
+            // Barcode tidak perlu merender ulang seluruh menu untuk tiap piksel scroll.
+            const width = Math.max(4, Math.round(((i + frac) / SECTIONS.length) * 100));
+            if (progress.current && width !== lastWidth) {
+                progress.current.style.clipPath = `inset(0 ${100 - width}% 0 0)`;
+                lastWidth = width;
+            }
         };
         const onScroll = () => {
             if (!raf) raf = requestAnimationFrame(measure);
@@ -188,7 +194,6 @@ export default function LanyardNav() {
     }, []);
 
     const cur = SECTIONS[active] ?? SECTIONS[0];
-    const bare = cur.id === "pengalaman" && !open;
 
     return (
         <>
@@ -200,9 +205,8 @@ export default function LanyardNav() {
                 inert={!shown}
             >
                 <div ref={swing} className="flex flex-col items-center" style={{ transformOrigin: "50% 0%" }}>
-                    {/* tali lanyard dari tepi atas layar */}
-                    {/* di seksi Pengalaman tali disembunyikan: lanyard fisik di seksi itu satu-satunya tali */}
-                    <div aria-hidden className={`pointer-events-none relative z-10 flex h-8 flex-col items-center transition-opacity duration-300 lg:h-[72px] ${bare ? "opacity-0" : ""}`}>
+                    {/* tali lanyard dari tepi atas layar: selalu tampil, tanpa tali kartu terlihat melayang */}
+                    <div aria-hidden className="pointer-events-none relative z-10 flex h-8 flex-col items-center lg:h-[72px]">
                         <span className="strap flex w-3 flex-1 items-center overflow-hidden rounded-b-sm lg:w-5">
                             <span className="display hidden rotate-180 whitespace-nowrap text-[0.65rem] text-[#41180c] [writing-mode:vertical-rl] lg:block">ID: Samid</span>
                         </span>
@@ -258,7 +262,7 @@ export default function LanyardNav() {
                                 </span>
                                 <span aria-hidden className="relative mt-1 block h-2.5 w-full text-ivory/55 lg:mt-2 lg:h-4">
                                     <span className="barcode absolute inset-0" />
-                                    <span className="barcode absolute inset-y-0 left-0 text-cta transition-[width] duration-300" style={{ width: `${Math.max(4, progress * 100)}%` }} />
+                                    <span ref={progress} className="barcode absolute inset-0 text-cta" />
                                 </span>
                             </button>
                             {/* belakang = menu */}
