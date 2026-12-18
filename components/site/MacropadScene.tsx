@@ -1,6 +1,6 @@
 "use client";
 /**
- * Macropad 3D (Three.js): casing akrilik teal, PCB, switch, empat keycap gading, sekrup, port USB-C.
+ * Macropad 3D (Three.js): casing akrilik teal, PCB, switch, empat keycap sesuai tema, sekrup, port USB-C.
  * Hanya renderer: tombol HTML asli ada di overlay TechMacropad. Scene memproyeksikan posisi tiap keycap,
  * pad kontak, dan port ke piksel kanvas (onLayout) sehingga tombol HTML, jalur sirkuit, dan mesh selalu
  * berimpit. Canvas tidak menerima pointer (scroll/tap jatuh ke halaman/tombol) dan disembunyikan dari AT.
@@ -11,7 +11,7 @@ import { type RefObject, useEffect, useLayoutEffect, useMemo, useRef } from "rea
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import type { BrandIcon } from "@/lib/brand-icons";
-import { drawGlow, drawLegend, drawPcb, keyCenter, PAD } from "./macropadArt";
+import { drawGlow, drawLegend, drawPcb, keyCenter, PAD, PAD_FINISH } from "./macropadArt";
 import { studioEnvironment } from "./studioEnv";
 
 export type PadRect = { x: number; y: number; w: number; h: number };
@@ -57,13 +57,13 @@ const SCREWS: [number, number][] = [
 const PORT: [number, number, number] = [0, 0.3, -PAD.d / 2 - 0.02];
 
 /** pose diam: pitch (miring menjauh di atas), yaw (sisi kanan mendekat), roll (searah jarum jam) */
-const pose = (compact: boolean) => (compact ? { pitch: Math.PI / 2 - 0.36, yaw: 0, roll: 0 } : { pitch: Math.PI / 2 - 0.5, yaw: -0.2, roll: -0.1 });
+const pose = (compact: boolean) => (compact ? { pitch: Math.PI / 2 - 0.36, yaw: 0, roll: 0 } : { pitch: Math.PI / 2 - 0.41, yaw: -0.16, roll: -0.115 });
 
 export default function MacropadScene(props: MacropadSceneProps) {
     return (
         <Canvas
             frameloop="demand"
-            dpr={[1, props.compact ? 1.5 : 1.75]}
+            dpr={props.compact ? 1.25 : 1.5}
             gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }}
             camera={{ fov: FOV, position: [0, 0, 12], near: 1, far: 60 }}
             style={{ pointerEvents: "none" }}
@@ -115,10 +115,15 @@ function useGeometries() {
         rim.holes.push(roundedRect(PAD.inW, PAD.inD, 0.26, new THREE.Path()));
         const keycap = new RoundedBoxGeometry(KEY, KH, KEY, 5, 0.15);
         keycap.translate(0, KH / 2, 0);
-        // profil keycap: atas menyempit (normal bawaan dipertahankan; taper kecil)
+        // Sisi bawah lebih gelap, permukaan atas menangkap cahaya di bevel.
+        const shade = new THREE.BufferAttribute(new Float32Array(keycap.attributes.position.count * 3), 3);
+        keycap.setAttribute("color", shade);
         const p = keycap.attributes.position as THREE.BufferAttribute;
         for (let i = 0; i < p.count; i++) {
-            const s = 1 - (1 - TAPER) * (p.getY(i) / KH);
+            const height = p.getY(i) / KH;
+            const s = 1 - (1 - TAPER) * height;
+            const value = 0.18 + 0.82 * height;
+            shade.setXYZ(i, value, value, value);
             p.setX(i, p.getX(i) * s);
             p.setZ(i, p.getZ(i) * s);
         }
@@ -126,6 +131,7 @@ function useGeometries() {
             rim: extrudeUp(rim, RIM_H, 0.035),
             plate: extrudeUp(roundedRect(PAD.w - 0.04, PAD.d - 0.04, 0.4, new THREE.Shape()), 0.22, 0.02),
             keycap,
+            diffuser: extrudeUp(roundedRect(KEY - 0.08, KEY - 0.08, 0.14, new THREE.Shape()), 0.05, 0.008),
             sw: new RoundedBoxGeometry(1.02, 0.2, 1.02, 2, 0.04),
             screw: new THREE.CylinderGeometry(0.1, 0.1, 0.05, 24),
             slot: new THREE.BoxGeometry(0.16, 0.012, 0.03),
@@ -158,6 +164,7 @@ function Stage(p: MacropadSceneProps) {
     const slots = useRef<(THREE.Group | null)[]>([]);
     const caps = useRef<(THREE.Group | null)[]>([]);
     const glows = useRef<(THREE.MeshBasicMaterial | null)[]>([]);
+    const diffusers = useRef<(THREE.MeshBasicMaterial | null)[]>([]);
     const padMats = useRef<(THREE.MeshStandardMaterial | null)[]>([]);
     const portRef = useRef<THREE.Mesh>(null!);
     const shadowMat = useRef<THREE.MeshBasicMaterial>(null!);
@@ -172,7 +179,8 @@ function Stage(p: MacropadSceneProps) {
     cb.current = p;
 
     // tekstur
-    const legends = useMemo(() => p.icons.map((ic, i) => drawLegend(ic, i + 1, p.showNum)), [p.icons, p.showNum]);
+    const finish = p.paper ? PAD_FINISH.paper : PAD_FINISH.dark;
+    const legends = useMemo(() => p.icons.map((ic, i) => drawLegend(ic, i + 1, p.showNum, finish)), [p.icons, p.showNum, finish]);
     const legendTex = useMemo(
         () =>
             legends.map((c) => {
@@ -184,31 +192,37 @@ function Stage(p: MacropadSceneProps) {
         [legends],
     );
     useEffect(() => () => legendTex.forEach((t) => t.dispose()), [legendTex]);
-    const pcb = useCanvasTex(() => drawPcb(p.selected, p.party), [p.selected, p.party]);
+    const pcb = useCanvasTex(() => drawPcb(p.selected, p.party, finish), [p.selected, p.party, finish]);
     const glowTex = useCanvasTex(() => drawGlow("255,96,53"), []);
     const shadowTex = useCanvasTex(() => drawGlow("0,0,0", 1), []);
 
     const mats = useMemo(
         () => ({
-            // akrilik berasap teal gelap: badan nyaris hitam, kilau hanya di tepi/bevel dari studio
+            // Akrilik satin, dengan pantulan studio lembut pada bevel.
             rim: new THREE.MeshPhysicalMaterial({
-                color: "#123a3e",
+                color: finish.rim,
                 transparent: true,
-                opacity: 0.92,
-                roughness: 0.12,
-                metalness: 0,
-                clearcoat: 1,
-                clearcoatRoughness: 0.06,
-                envMapIntensity: 1.7,
+                opacity: 0.94,
+                roughness: 0.48,
+                specularIntensity: 0.19,
+                clearcoat: 0.08,
+                clearcoatRoughness: 0.36,
+                envMapIntensity: 0.46,
             }),
-            plate: new THREE.MeshStandardMaterial({ color: "#061416", roughness: 0.55, envMapIntensity: 0.35 }),
-            cap: new THREE.MeshStandardMaterial({ color: "#dfd5b2", roughness: 0.6, metalness: 0, envMapIntensity: 0.2 }),
+            plate: new THREE.MeshStandardMaterial({ color: finish.base, roughness: 0.55, envMapIntensity: 0.35 }),
+            cap: new THREE.MeshPhysicalMaterial({
+                color: finish.cap,
+                vertexColors: true,
+                roughness: 0.52,
+                specularIntensity: 0.31,
+                envMapIntensity: 0.42,
+            }),
             sw: new THREE.MeshStandardMaterial({ color: "#0d1112", roughness: 0.6 }),
-            chrome: new THREE.MeshStandardMaterial({ color: "#eef2f3", metalness: 1, roughness: 0.22, envMapIntensity: 1.3 }),
-            dark: new THREE.MeshStandardMaterial({ color: "#2a2f30", metalness: 0.6, roughness: 0.45 }),
+            chrome: new THREE.MeshStandardMaterial({ color: "#7a9296", metalness: 0.85, roughness: 0.42, envMapIntensity: 0.45 }),
+            dark: new THREE.MeshStandardMaterial({ color: "#0b161a", metalness: 0.6, roughness: 0.45 }),
             hole: new THREE.MeshBasicMaterial({ color: "#050808" }),
         }),
-        [],
+        [finish],
     );
     useEffect(() => () => Object.values(mats).forEach((m) => m.dispose()), [mats]);
 
@@ -362,7 +376,9 @@ function Stage(p: MacropadSceneProps) {
             const cap = caps.current[i];
             if (cap) cap.position.y = a.y;
             const g = glows.current[i];
-            if (g) g.opacity = a.glow;
+            if (g) g.opacity = a.glow * (q.paper ? 0.5 : 0.82);
+            const led = diffusers.current[i];
+            if (led) led.opacity = a.glow;
             const pm = padMats.current[i];
             if (pm) {
                 pm.emissiveIntensity = a.glow * 2.2;
@@ -409,8 +425,8 @@ function Stage(p: MacropadSceneProps) {
         <>
             {/* gelap seperti tema Darkroom: ambient rendah, satu key light kiri-atas, rim dingin, pantulan hangat tipis */}
             <hemisphereLight args={["#8fb9b6", "#03090a", 0.16]} />
-            <directionalLight position={[-4, 6, 6]} intensity={2.6} color="#fff6e8" />
-            <directionalLight position={[6, 3, -4]} intensity={0.9} color="#7fd4d0" />
+            <directionalLight position={[-4, 6, 6]} intensity={p.paper ? 1.85 : 2.25} color={p.paper ? "#fff9eb" : "#f4faf7"} />
+            <directionalLight position={[6, 3, -4]} intensity={1.3} color="#7fd4d0" />
             <directionalLight position={[2, -5, 4]} intensity={0.12} color="#ff9a6b" />
             <group ref={roll}>
                 <group ref={yaw}>
@@ -426,7 +442,7 @@ function Stage(p: MacropadSceneProps) {
                         {/* PCB */}
                         <mesh position={[0, PCB_Y, 0]} rotation={[-Math.PI / 2, 0, 0]}>
                             <planeGeometry args={[PAD.inW, PAD.inD]} />
-                            <meshStandardMaterial map={pcb} roughness={0.75} metalness={0} envMapIntensity={0.12} />
+                            <meshBasicMaterial map={pcb} />
                         </mesh>
                         {/* pad kontak di tepi kiri (titik akhir jalur sirkuit) */}
                         {PAD.padZ.map((z, i) => (
@@ -487,14 +503,21 @@ function Stage(p: MacropadSceneProps) {
                                                 caps.current[i] = g;
                                             }}
                                         >
+                                            <mesh geometry={geo.diffuser} position={[0, -0.045, 0]}>
+                                                <meshBasicMaterial
+                                                    ref={(m) => { diffusers.current[i] = m; }}
+                                                    color="#ff6035"
+                                                    transparent
+                                                    opacity={0}
+                                                    depthWrite={false}
+                                                />
+                                            </mesh>
                                             <mesh geometry={geo.keycap} material={mats.cap} />
                                             <mesh position={[0, KH + 0.003, 0]} rotation={[-Math.PI / 2, 0, 0]}>
                                                 <planeGeometry args={[KEY * TAPER * 0.9, KEY * TAPER * 0.9]} />
-                                                <meshStandardMaterial
+                                                <meshBasicMaterial
                                                     map={legendTex[i]}
                                                     transparent
-                                                    roughness={0.6}
-                                                    envMapIntensity={0.55}
                                                     depthWrite={false}
                                                     polygonOffset
                                                     polygonOffsetFactor={-2}

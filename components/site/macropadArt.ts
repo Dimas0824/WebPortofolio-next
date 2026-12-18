@@ -91,38 +91,54 @@ function rr(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: n
 
 export const LEGEND_PX = 256;
 
+// Warna bahan sebelum pencahayaan studio. Tinta legenda tetap kontras saat papan dimiringkan.
+export const PAD_FINISH = {
+    dark: {
+        cap: "#28434c", rim: "#14343b", base: "#061416", ink: "#f2efda", number: "#a3c4c4",
+        board: ["#112b30", "#061318"], trace: "rgba(103,175,175,0.48)", socket: "#051014",
+    },
+    paper: {
+        cap: "#f7edd4", rim: "#a4c5bd", base: "#678e89", ink: "#102b33", number: "#476464",
+        board: ["#97b8ad", "#70978f"], trace: "rgba(27,72,73,0.52)", socket: "#476a65",
+    },
+} as const;
+
+type Finish = (typeof PAD_FINISH)[keyof typeof PAD_FINISH];
+
 /**
  * Permukaan atas keycap (transparan di luar tinta): bayangan cekungan (dish) di tepi, ikon merek,
  * label, dan nomor kecil. icon = null -> keycap kosong (slot tanpa teknologi).
  */
-export function drawLegend(icon: BrandIcon | null, n: number, showNum: boolean): HTMLCanvasElement {
+export function drawLegend(icon: BrandIcon | null, n: number, showNum: boolean, finish: Finish): HTMLCanvasElement {
     const S = LEGEND_PX;
     const { c, ctx } = canvas(S, S);
     const f = fonts();
-    // dish: tepi sedikit lebih gelap, pusat terang
+    // Cekungan satin dengan pantulan lembut di bibir bawah.
     rr(ctx, 4, 4, S - 8, S - 8, 46);
     ctx.save();
     ctx.clip();
-    const dish = ctx.createRadialGradient(S / 2, S * 0.42, S * 0.18, S / 2, S / 2, S * 0.62);
-    dish.addColorStop(0, "rgba(255,252,240,0.35)");
-    dish.addColorStop(0.6, "rgba(255,252,240,0)");
-    dish.addColorStop(1, "rgba(110,96,58,0.22)");
+    const dish = ctx.createLinearGradient(0, 0, 0, S);
+    dish.addColorStop(0, "rgba(3,13,17,0.35)");
+    dish.addColorStop(0.32, "rgba(3,13,17,0.14)");
+    dish.addColorStop(0.88, "rgba(146,206,208,0.05)");
+    dish.addColorStop(1, "rgba(146,206,208,0.16)");
+    ctx.globalAlpha = finish === PAD_FINISH.paper ? 0.32 : 1;
     ctx.fillStyle = dish;
     ctx.fillRect(0, 0, S, S);
     ctx.restore();
     if (!icon) return c;
 
     // ikon merek (path SVG 24x24)
-    const size = 94;
+    const size = 89;
     ctx.save();
     ctx.translate(S / 2 - size / 2, 40);
     ctx.scale(size / 24, size / 24);
-    ctx.fillStyle = icon.hex === "#000000" ? "#111" : icon.hex;
+    ctx.fillStyle = finish.ink;
     ctx.fill(new Path2D(icon.path));
     ctx.restore();
 
     // label, dikecilkan bila terlalu lebar
-    ctx.fillStyle = "#1b1d1c";
+    ctx.fillStyle = finish.ink;
     ctx.textAlign = "center";
     ctx.textBaseline = "alphabetic";
     let px = 42;
@@ -134,7 +150,7 @@ export function drawLegend(icon: BrandIcon | null, n: number, showNum: boolean):
 
     if (showNum) {
         ctx.font = `800 26px ${f.sans}`;
-        ctx.fillStyle = "#3e3b2c";
+        ctx.fillStyle = finish.number;
         ctx.textAlign = "right";
         ctx.fillText(String(n), S - 30, 46);
     }
@@ -144,22 +160,22 @@ export function drawLegend(icon: BrandIcon | null, n: number, showNum: boolean):
 export const PCB_PX = { w: 1024, h: Math.round((1024 * PAD.inD) / PAD.inW) } as const;
 
 /** PCB: jalur tombol `lit` (atau semua bila `all`) oranye menyala, sisanya tembaga redup. */
-export function drawPcb(lit: number | null, all: boolean): HTMLCanvasElement {
+export function drawPcb(lit: number | null, all: boolean, finish: Finish): HTMLCanvasElement {
     const { w: W, h: H } = PCB_PX;
     const { c, ctx } = canvas(W, H);
     const k = W / PAD.inW;
     const X = (x: number) => (x + PAD.inW / 2) * k;
     const Z = (z: number) => (z + PAD.inD / 2) * k;
 
-    // solder mask hijau tua + kilau halus
+    // Solder mask petrol dan bayangan kontak di sekeliling switch.
     const base = ctx.createLinearGradient(0, 0, W * 0.4, H);
-    base.addColorStop(0, "#0f3328");
-    base.addColorStop(1, "#061813");
+    base.addColorStop(0, finish.board[0]);
+    base.addColorStop(1, finish.board[1]);
     ctx.fillStyle = base;
     ctx.fillRect(0, 0, W, H);
     const sheen = ctx.createRadialGradient(W * 0.3, H * 0.15, 20, W * 0.3, H * 0.15, W * 0.7);
-    sheen.addColorStop(0, "rgba(90,170,130,0.12)");
-    sheen.addColorStop(1, "rgba(90,170,130,0)");
+    sheen.addColorStop(0, "rgba(80,149,158,0.12)");
+    sheen.addColorStop(1, "rgba(80,149,158,0)");
     ctx.fillStyle = sheen;
     ctx.fillRect(0, 0, W, H);
     // pola titik ground pour
@@ -183,7 +199,7 @@ export function drawPcb(lit: number | null, all: boolean): HTMLCanvasElement {
             ctx.lineWidth = 2;
             ctx.stroke();
         } else {
-            ctx.strokeStyle = "rgba(201,150,80,0.6)";
+            ctx.strokeStyle = finish.trace;
             ctx.lineWidth = 3.5;
             ctx.stroke();
         }
@@ -191,11 +207,11 @@ export function drawPcb(lit: number | null, all: boolean): HTMLCanvasElement {
     const via = (x: number, z: number) => {
         ctx.beginPath();
         ctx.arc(X(x), Z(z), 7, 0, Math.PI * 2);
-        ctx.fillStyle = "#c9a05a";
+        ctx.fillStyle = "#90b1ad";
         ctx.fill();
         ctx.beginPath();
         ctx.arc(X(x), Z(z), 3, 0, Math.PI * 2);
-        ctx.fillStyle = "#0b231d";
+        ctx.fillStyle = "#071b20";
         ctx.fill();
     };
 
@@ -265,12 +281,17 @@ export function drawPcb(lit: number | null, all: boolean): HTMLCanvasElement {
     ctx.fillText("SAMID-PAD", X(0.95), Z(-1.47));
     ctx.textAlign = "right";
     ctx.fillText("REV 1", X(-0.2), Z(1.56));
-    ctx.strokeStyle = "rgba(230,240,232,0.3)";
-    ctx.lineWidth = 2;
     for (let i = 0; i < 4; i++) {
         const [x, z] = keyCenter(i);
-        const h = PAD.key / 2 + 0.03;
-        ctx.strokeRect(X(x - h), Z(z - h), 2 * h * k, 2 * h * k);
+        const h = PAD.key / 2 - 0.065;
+        ctx.save();
+        ctx.shadowColor = finish === PAD_FINISH.paper ? "rgba(16,43,51,0.48)" : "rgba(0,0,0,0.95)";
+        ctx.shadowBlur = 38;
+        ctx.shadowOffsetY = 10;
+        ctx.fillStyle = finish.socket;
+        rr(ctx, X(x - h), Z(z - h), 2 * h * k, 2 * h * k, 43);
+        ctx.fill();
+        ctx.restore();
     }
     return c;
 }

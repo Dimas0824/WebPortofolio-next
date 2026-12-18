@@ -358,7 +358,7 @@ export default function TechMacropad({ keys, groupLabel, selected, party, calm, 
                                                     {i + 1}
                                                 </span>
                                                 <svg viewBox="0 0 24 24" aria-hidden className="mp-icon">
-                                                    <path d={k.icon.path} fill={k.icon.hex === "#000000" ? "#111" : k.icon.hex} />
+                                                    <path d={k.icon.path} fill="currentColor" />
                                                 </svg>
                                                 <span className="mp-label">{k.icon.label}</span>
                                             </span>
