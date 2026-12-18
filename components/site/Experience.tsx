@@ -2,6 +2,7 @@
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { type BadgeSide, EXPERIENCE } from "@/content/experience";
+import { hasWebGL } from "@/lib/media";
 import { THEME_EVENT, type Theme, currentTheme } from "@/lib/theme";
 import BadgeCard2D from "./BadgeCard2D";
 import { shiftX, viewHeight } from "./lanyardLayout";
@@ -10,21 +11,19 @@ import Safe from "./Safe";
 import Split from "./Split";
 import { Dot } from "./ui";
 import { useMotionPrefs } from "./useMotionPrefs";
+import { useSceneActivity } from "./useSceneActivity";
 
-// WebGL + physics hanya di klien, dimuat saat seksi mendekati viewport
+// WebGL + physics hanya di klien; disiapkan di luar layar sebelum seksi terlihat.
 const LanyardScene = dynamic(() => import("./LanyardScene"), { ssr: false });
 
 const HINT_KEY = "samid-hint-lanyard";
 
 type Mode = "2d" | "loading" | "3d";
 
-function canUseWebGL() {
-    try {
-        const c = document.createElement("canvas");
-        return !!(c.getContext("webgl2") || c.getContext("webgl"));
-    } catch {
-        return false;
-    }
+/** Safe fallback: Canvas gagal dibuat / render melempar -> kembali ke kartu 2D */
+function Failed({ onFail }: { onFail: () => void }) {
+    useEffect(() => onFail(), [onFail]);
+    return null;
 }
 
 function saveData() {
@@ -44,9 +43,7 @@ export default function Experience() {
     const [mode, setMode] = useState<Mode>("2d");
     const [ready, setReady] = useState(false);
     const [art, setArt] = useState<BadgeArt | null>(null);
-    const [near, setNear] = useState(false);
-    const [inView, setInView] = useState(false);
-    const [tabVisible, setTabVisible] = useState(true);
+    const { warm, active, settled } = useSceneActivity(visual);
     const [compact, setCompact] = useState(false);
     const [theme, setTheme] = useState<Theme>("dark");
     const [aspect, setAspect] = useState(0.56);
@@ -66,7 +63,7 @@ export default function Experience() {
         });
     }, []);
 
-    // ukuran, tema, visibilitas tab
+    // ukuran dan tema
     useEffect(() => {
         const mq = matchMedia("(max-width: 1023px)");
         const fit = () => setCompact(mq.matches);
@@ -74,17 +71,14 @@ export default function Experience() {
         mq.addEventListener("change", fit);
         setTheme(currentTheme());
         const onTheme = (e: Event) => setTheme((e as CustomEvent<Theme>).detail);
-        const onVis = () => setTabVisible(!document.hidden);
         window.addEventListener(THEME_EVENT, onTheme);
-        document.addEventListener("visibilitychange", onVis);
         return () => {
             mq.removeEventListener("change", fit);
             window.removeEventListener(THEME_EVENT, onTheme);
-            document.removeEventListener("visibilitychange", onVis);
         };
     }, []);
 
-    // dekat viewport -> siapkan WebGL; terlihat -> jalankan render & physics
+    // Rasio kartu 2D mengikuti ruang layar selama WebGL belum siap.
     useEffect(() => {
         const el = visual.current;
         if (!el) return;
@@ -93,21 +87,13 @@ export default function Experience() {
             if (r.height > 0) setAspect(r.width / r.height);
         });
         ro.observe(el);
-        const ioNear = new IntersectionObserver(([e]) => e.isIntersecting && setNear(true), { rootMargin: "700px 0px" });
-        const ioIn = new IntersectionObserver(([e]) => setInView(e.isIntersecting), { rootMargin: "80px 0px" });
-        ioNear.observe(el);
-        ioIn.observe(el);
-        return () => {
-            ro.disconnect();
-            ioNear.disconnect();
-            ioIn.disconnect();
-        };
+        return () => ro.disconnect();
     }, []);
 
     // pilih jalur: 3D bila mampu; mode statis / hemat data / tanpa WebGL -> kartu 2D
     useEffect(() => {
-        if (!near || still || failed.current || mode !== "2d") return;
-        if (!canUseWebGL() || saveData()) return;
+        if (!warm || still || failed.current || mode !== "2d") return;
+        if (!hasWebGL() || saveData()) return settled();
         setMode("loading");
         let alive = true;
         import("./lanyardTextures")
@@ -119,13 +105,14 @@ export default function Experience() {
             })
             .catch(() => {
                 failed.current = true;
+                settled();
                 if (alive) setMode("2d");
             });
         return () => {
             alive = false;
         };
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [near, still]);
+    }, [warm, still]);
 
     // petunjuk sesuai kemampuan aktual; hilang selamanya setelah interaksi pertama
     useEffect(() => {
@@ -140,9 +127,10 @@ export default function Experience() {
 
     const fail = useCallback(() => {
         failed.current = true;
+        settled();
         setReady(false);
         setMode("2d");
-    }, []);
+    }, [settled]);
 
     const pick = (s: BadgeSide) => {
         setSide(s);
@@ -167,18 +155,18 @@ export default function Experience() {
                 >
                     <BadgeCard2D side={side} hv={viewHeight(aspect, compact)} shift={shiftX(compact, aspect)} onFlip={() => (flip(), dismissHint())} hidden={!!show3d} />
                     {mode === "3d" && art && (
-                        <Safe>
-                            <div className={`absolute inset-0 [mask-image:linear-gradient(black_96.5%,transparent)] transition-opacity duration-500 ${ready ? "opacity-100" : "opacity-0"}`}>
+                        <Safe fallback={<Failed onFail={fail} />}>
+                            <div className={`absolute inset-0 [mask-image:linear-gradient(black_96.5%,transparent)] transition-opacity duration-500 ${ready ? "opacity-100" : "pointer-events-none opacity-0"}`}>
                                 <LanyardScene
                                     art={art}
                                     side={side}
-                                    active={inView && tabVisible}
+                                    active={active}
                                     calm={paused}
                                     compact={compact}
                                     paper={theme === "paper"}
                                     onFlip={flip}
                                     onInteract={dismissHint}
-                                    onReady={() => setReady(true)}
+                                    onReady={() => (setReady(true), settled())}
                                     onFail={fail}
                                 />
                             </div>

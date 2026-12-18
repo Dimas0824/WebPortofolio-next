@@ -87,7 +87,7 @@ export default function Tech() {
             firstRender.current = false;
             return;
         }
-        // keycap DOM saja; keycap 3D dianimasikan oleh scene-nya sendiri
+        // legenda keycap turun berurutan, seperti keycap baru dipasang
         const faces = keyRefs.current.map((k) => k?.querySelector(".mp-key-face")).filter((f): f is Element => !!f);
         if (!calm && faces.length) {
             gsap.killTweensOf(faces);

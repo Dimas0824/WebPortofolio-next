@@ -8,7 +8,7 @@
  *
  * Gestur: tarik setelah ambang (mouse 6px; sentuh 8px & dominan horizontal). Gulir vertikal / pinch
  * membatalkan tarikan (touch-action: pan-y pinch-zoom di canvas). Ketuk tanpa tarik = balik kartu.
- * Render berhenti di luar viewport / tab tersembunyi, dan beralih ke render-on-demand saat semua body tidur.
+ * Disiapkan di luar layar (shader + physics mengendap), lalu diam; saat terlihat render-on-demand selama body Rapier bangun.
  */
 import { Canvas, type ThreeEvent, useFrame, useThree } from "@react-three/fiber";
 import {
@@ -23,12 +23,13 @@ import {
     useRopeJoint,
     useSphericalJoint,
 } from "@react-three/rapier";
-import { type RefObject, useEffect, useLayoutEffect, useMemo, useRef } from "react";
+import { type RefObject, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import type { BadgeSide } from "@/content/experience";
 import { CARD_PX, FOIL_PX, POCKET_TOP, SLOT, type BadgeArt } from "./lanyardTextures";
 import { BAND_W, CLASP, CLIP_LEN, FOLD_H, HOLDER, HOLDER_SCALE_X, PIVOT_X, REST_Y, RING_DEPTH, SWIVEL_TOP, shiftX, viewHeight } from "./lanyardLayout";
-import { studioEnvironment } from "./studioEnv";
+import { precompile } from "./precompile";
+import { useStudioEnvironment } from "./useStudioEnvironment";
 
 const FOV = 22;
 /** Kartu di dalam holder, satuan dunia */
@@ -43,6 +44,8 @@ const EYE = { y: SWIVEL_TOP + 0.042, r: 0.054, t: 0.022 };
 const SEG = 0.8;
 const REACH = SEG * 3 + CLIP_LEN;
 const STEP = 1 / 120;
+/** Lama physics berjalan di luar layar agar pita sudah mengendap saat seksi tiba */
+const PRIME_MS = 1600;
 const DRAG_SPEED = 4.5;
 const RELEASE_SPEED = 1.65;
 const ANCHOR = new THREE.Vector3(PIVOT[0], REST_Y + SLOT_Y + CLIP_LEN + SEG * 3, 0);
@@ -54,7 +57,7 @@ const NO_COLLIDE = interactionGroups(15, []);
 export type SceneProps = {
     art: BadgeArt;
     side: BadgeSide;
-    /** terlihat & tab aktif */
+    /** Terlihat, tab aktif, dan halaman tidak sedang bergulir. */
     active: boolean;
     /** "Jeda animasi": physics berhenti, flip instan, tanpa tarik */
     calm: boolean;
@@ -73,7 +76,8 @@ export default function LanyardScene(props: SceneProps) {
     return (
         <div ref={wrap} className="absolute inset-0 select-none" style={{ touchAction: "pan-y pinch-zoom" }}>
             <Canvas
-                dpr={props.compact ? 1.25 : 1.5}
+                frameloop="never"
+                dpr={[1, props.compact ? 1.25 : 1.5]}
                 gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }}
                 camera={{ fov: FOV, position: [0, 0, 14], near: 0.5, far: 60 }}
                 style={{ touchAction: "pan-y pinch-zoom" }}
@@ -94,6 +98,7 @@ export default function LanyardScene(props: SceneProps) {
 
 function Stage(props: SceneProps & { wrap: RefObject<HTMLDivElement | null> }) {
     const { camera, size, gl, scene, setFrameloop, invalidate } = useThree();
+    useStudioEnvironment();
     const view = useRef<View>({ hv: 5.4, wv: 3.6, cx: 0 });
 
     // kamera: seluruh kartu + sebagian pita selalu muat, berapa pun rasio canvas
@@ -109,47 +114,43 @@ function Stage(props: SceneProps & { wrap: RefObject<HTMLDivElement | null> }) {
         invalidate();
     }, [size.width, size.height, props.compact, camera, invalidate]);
 
-    // studio gelap dengan softbox (lokal, tanpa unduhan HDR): krom kontras, plastik menangkap kilau di tepi
+    // Pra-render di luar layar: shader dikompilasi paralel (KHR_parallel_shader_compile bila ada),
+    // lalu physics berjalan singkat sampai pita mengendap. Setelah itu diam total sampai terlihat.
+    const [compiled, setCompiled] = useState(false);
+    const [priming, setPriming] = useState(true);
     useEffect(() => {
-        const pm = new THREE.PMREMGenerator(gl);
-        const studio = studioEnvironment();
-        const rt = pm.fromScene(studio.scene, 0.02);
-        scene.environment = rt.texture;
-        studio.dispose();
-        pm.dispose();
-        invalidate();
+        let alive = true;
+        precompile(gl, scene, camera).then(() => alive && setCompiled(true));
         return () => {
-            scene.environment = null;
-            rt.dispose();
+            alive = false;
         };
-    }, [gl, scene, invalidate]);
-
-    // di luar viewport / tab tersembunyi: berhenti total
+    }, [gl, scene, camera]);
     useEffect(() => {
-        setFrameloop(props.active ? "always" : "never");
-        if (props.active) invalidate();
-    }, [props.active, setFrameloop, invalidate]);
+        if (!compiled) return;
+        const t = setTimeout(() => setPriming(false), PRIME_MS);
+        return () => clearTimeout(t);
+    }, [compiled]);
 
-    // satu frame sudah tergambar -> induk boleh menyilangkan dari kartu 2D
+    // Rapier meminta frame selama ada body aktif. Putus loop saat tak terlihat / scroll.
+    const running = compiled && (props.active || priming);
     useEffect(() => {
-        let a = 0;
-        let b = 0;
-        a = requestAnimationFrame(() => {
-            b = requestAnimationFrame(() => props.onReady());
-        });
-        return () => {
-            cancelAnimationFrame(a);
-            cancelAnimationFrame(b);
-        };
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, []);
+        setFrameloop(running ? "demand" : "never");
+        if (running) invalidate();
+    }, [running, setFrameloop, invalidate]);
+
+    const ready = useRef(false);
+    useFrame(() => {
+        if (ready.current) return;
+        ready.current = true;
+        props.onReady();
+    });
 
     return (
         <>
             <ambientLight intensity={0.2} />
             <directionalLight position={[3, 5, 7]} intensity={0.5} />
             <directionalLight position={[-5, 1, 4]} intensity={0.1} color="#bfe3e6" />
-            <Physics gravity={[0, -25, 0]} timeStep={STEP} interpolate={false} numSolverIterations={8} paused={!props.active || props.calm}>
+            <Physics gravity={[0, -25, 0]} timeStep={STEP} interpolate={false} numSolverIterations={8} paused={!running || props.calm}>
                 <Lanyard {...props} view={view} />
             </Physics>
         </>
@@ -250,7 +251,7 @@ type Drag = {
 };
 
 function Lanyard({ art, side, calm, onFlip, onInteract, paper, view, wrap }: SceneProps & { view: RefObject<View>; wrap: RefObject<HTMLDivElement | null> }) {
-    const { gl, camera, setFrameloop, invalidate } = useThree();
+    const { gl, camera, invalidate } = useThree();
     const { rapier } = useRapier();
     const fixed = useRef<RapierRigidBody>(null!);
     const j1 = useRef<RapierRigidBody>(null!);
@@ -307,7 +308,6 @@ function Lanyard({ art, side, calm, onFlip, onInteract, paper, view, wrap }: Sce
             ray: new THREE.Raycaster(),
             plane: new THREE.Plane(new THREE.Vector3(0, 0, 1), 0),
             pts: Array.from({ length: BAND_N + 1 }, () => new THREE.Vector3()),
-            sleepy: 0,
         }),
         [],
     );
@@ -318,18 +318,11 @@ function Lanyard({ art, side, calm, onFlip, onInteract, paper, view, wrap }: Sce
     const cb = useRef({ onFlip, onInteract });
     cb.current = { onFlip, onInteract };
 
-    const wake = () => {
-        tmp.sleepy = 0;
-        setFrameloop("always");
-        invalidate();
-    };
-
     // sisi berubah (dari kartu atau tombol HTML) -> bangunkan render untuk animasi flip
     useEffect(() => {
         if (calm && flip.current) flip.current.rotation.y = target;
-        wake();
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [target, calm]);
+        invalidate();
+    }, [target, calm, invalidate]);
 
     // warna bayangan mengikuti tema
     useEffect(() => {
@@ -367,7 +360,7 @@ function Lanyard({ art, side, calm, onFlip, onInteract, paper, view, wrap }: Sce
             cb.current.onInteract();
             cb.current.onFlip();
         }
-        wake();
+        invalidate();
     };
 
     // pointer global: lanjutkan/hentikan tarikan yang dimulai di kartu
@@ -388,7 +381,7 @@ function Lanyard({ art, side, calm, onFlip, onInteract, paper, view, wrap }: Sce
                         gl.domElement.setPointerCapture(d.id);
                     } catch {}
                     if (wrap.current) wrap.current.style.cursor = "grabbing";
-                    wake();
+                    invalidate();
                 } else if (d.type !== "mouse" && Math.abs(dy) > 10) {
                     // gestur gulir: lepaskan ke browser
                     drag.current = null;
@@ -450,7 +443,7 @@ function Lanyard({ art, side, calm, onFlip, onInteract, paper, view, wrap }: Sce
             ndc: new THREE.Vector2(),
         };
         toNdc(ne.clientX, ne.clientY, drag.current.ndc);
-        wake();
+        invalidate();
     };
 
     // Rapier menghitung kecepatan kinematik per langkah simulasi. Batasi perpindahan
@@ -542,11 +535,8 @@ function Lanyard({ art, side, calm, onFlip, onInteract, paper, view, wrap }: Sce
         if (foilMat.current?.map) foilMat.current.map.offset.x = tmp.e.z * 1.6 + tmp.e.x * 0.8 + fy * 0.25;
         gloss.offset.x = 0.18 + tmp.e.z * 0.9 + tmp.e.y * 0.6 + fy * 0.3 + c.translation().x * 0.1;
 
-        // semua tidur & diam -> render sesuai permintaan saja
-        const asleep = !d && !flipping && c.isSleeping() && j1.current.isSleeping() && j2.current.isSleeping() && clip.current.isSleeping();
-        if (asleep || calmRef.current) {
-            if (++tmp.sleepy > 24) setFrameloop("demand");
-        } else tmp.sleepy = 0;
+        // Flip dan drag tetap perlu frame meski body Rapier sudah tidur.
+        if (flipping || d?.started) invalidate();
     });
 
     const jointBody = { type: "dynamic" as const, canSleep: true, colliders: false as const, angularDamping: 4, linearDamping: 4, enabledTranslations: [true, true, false] as [boolean, boolean, boolean] };

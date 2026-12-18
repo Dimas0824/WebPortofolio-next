@@ -472,8 +472,9 @@ export default function ParticleName({
             if (!alive) return;
             eng.current = e;
             e.layout();
-            if (isStatic) e.rest();
-            else e.morph(shown.current, null);
+            // Buka halaman: nama langsung tampil diam. Animasi partikel hanya saat nama diklik
+            // (intro partikel memakan GPU/CPU tepat saat halaman sedang memuat video & aset lain).
+            e.rest();
         };
         start();
         let rt: ReturnType<typeof setTimeout>;
@@ -499,13 +500,19 @@ export default function ParticleName({
         };
         window.addEventListener("resize", onResize);
         window.addEventListener(THEME_EVENT, onTheme);
+        // scroll menggeser canvas di bawah kursor yang diam: anggap kursor keluar agar loop hover berhenti
+        const onScroll = () => {
+            if (eng.current && e.mode === "hover") e.setPointer(-1e4, -1e4);
+        };
         window.addEventListener("pointermove", onMove, { passive: true });
+        window.addEventListener("scroll", onScroll, { passive: true });
         return () => {
             alive = false;
             clearTimeout(rt);
             window.removeEventListener("resize", onResize);
             window.removeEventListener(THEME_EVENT, onTheme);
             window.removeEventListener("pointermove", onMove);
+            window.removeEventListener("scroll", onScroll);
             e.destroy();
             eng.current = null;
         };
