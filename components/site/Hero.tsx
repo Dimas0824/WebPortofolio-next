@@ -13,7 +13,7 @@ const HINT_KEY = "samid-hint-name";
 
 export default function Hero() {
     const avatar = useRef<HTMLDivElement>(null);
-    const m = useMascot({ id: "hero", clips: CLIPS, root: avatar, nearMargin: "0px" });
+    const m = useMascot({ id: "hero", clips: CLIPS, root: avatar });
 
     const [flipped, setFlipped] = useState(false);
     const [box, setBox] = useState<{ x: number; y: number; w: number; h: number } | null>(null);

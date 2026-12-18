@@ -3,16 +3,10 @@ import gsap from "gsap";
 import Image from "next/image";
 import { type CSSProperties, useEffect, useRef, useState } from "react";
 import profile from "@/content/profile";
-import { MEDIA, type Clip, isStaticMode } from "@/lib/media";
-import AlphaVideo from "./AlphaVideo";
-import Safe from "./Safe";
+import { isStaticMode } from "@/lib/media";
 import Split from "./Split";
-import { useMascot } from "./useMascot";
 import { ArrowFlip, ArrowNE, Dot, Glint, Rays } from "./ui";
 
-const CLIPS: readonly Clip[] = ["idle", "reaction"];
-const DWELL = 300; // ms kursor bertahan sebelum Reaction
-const COOLDOWN = 10000; // ms jeda sebelum Reaction boleh lagi
 const BASE_ROT = -5;
 
 /** goresan pena: kurva Bezier dengan ketebalan meruncing di kedua ujung (deterministik, aman SSR) */
@@ -42,62 +36,12 @@ const UNDERLINE = [
     brush([[104, 44], [175, 37], [262, 23], [384, 17]], 3.9),
 ];
 
-/**
- * Bingkai video di dalam foto: video 9:16 diperbesar & digeser supaya kepala-bahu mengisi foto
- * (bbox karakter x 26–80%, kepala mulai 6.6% dari atas).
- */
-const CROP: CSSProperties = { width: "150%", left: "-29.5%", top: "-9%" };
-
 export default function About() {
     const [flipped, setFlipped] = useState(false);
-    const flippedRef = useRef(false);
-    flippedRef.current = flipped;
-    const photo = useRef<HTMLDivElement>(null);
     const scene = useRef<HTMLDivElement>(null);
     const sign = useRef<SVGPathElement>(null);
     const underline = useRef<SVGSVGElement>(null);
     const [steam, setSteam] = useState(0);
-    const m = useMascot({ id: "polaroid", clips: CLIPS, root: photo, canIdle: () => !flippedRef.current });
-
-    // klik/ketuk/Enter/Spasi: balik foto. Video sisi depan berhenti saat dibalik.
-    const flip = () => {
-        const next = !flipped;
-        setFlipped(next);
-        flippedRef.current = next;
-        if (next) m.stop();
-        else m.resume();
-    };
-
-    // hover: tahan ±300ms -> Reaction sekali; pemicu ulang setelah kursor keluar DAN 10 detik berlalu
-    useEffect(() => {
-        const el = scene.current;
-        if (!el || !matchMedia("(hover: hover) and (pointer: fine)").matches) return;
-        let t: ReturnType<typeof setTimeout> | undefined;
-        let armed = true;
-        let last = -COOLDOWN;
-        const enter = () => {
-            if (!armed || flippedRef.current || Date.now() - last < COOLDOWN) return;
-            t = setTimeout(() => {
-                if (flippedRef.current) return;
-                if (m.play("reaction")) {
-                    last = Date.now();
-                    armed = false;
-                }
-            }, DWELL);
-        };
-        const leave = () => {
-            clearTimeout(t);
-            armed = true;
-        };
-        el.addEventListener("pointerenter", enter);
-        el.addEventListener("pointerleave", leave);
-        return () => {
-            clearTimeout(t);
-            el.removeEventListener("pointerenter", enter);
-            el.removeEventListener("pointerleave", leave);
-        };
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [m.play]);
 
     // bingkai miring 3–4° mengikuti kursor, berporos di selotip; pantulan & bayangan searah
     useEffect(() => {
@@ -164,13 +108,13 @@ export default function About() {
                 </Split>
             </h2>
             <div className="grid items-center gap-14 md:grid-cols-[42fr_58fr] md:gap-12 lg:gap-20">
-                {/* polaroid: depan = Samid (video idle), belakang = "Di balik Samid" */}
+                {/* polaroid: depan = foto Samid, belakang = "Di balik Samid" */}
                 <div data-rv="pop" className="relative mx-auto w-[min(78vw,21rem)] md:mx-0 md:ml-auto md:w-full md:max-w-[24rem]">
                     <Rays className="-right-4 -top-9 w-16 md:-right-7 md:-top-10 md:w-[4.5rem]" />
                     <div ref={scene} className="flip-scene relative">
                         <button
                             type="button"
-                            onClick={flip}
+                            onClick={() => setFlipped((v) => !v)}
                             aria-pressed={flipped}
                             aria-label={flipped ? "Lihat foto" : "Balik foto"}
                             className="block w-full cursor-pointer text-left"
@@ -179,35 +123,9 @@ export default function About() {
                                 {/* depan */}
                                 <div className="flip-face paper relative col-start-1 row-start-1 rounded-[6px] p-[5.5%] pb-[22%]">
                                     <div
-                                        ref={photo}
                                         className="on-dark relative aspect-[96/105] overflow-hidden rounded-[2px] bg-[radial-gradient(120%_90%_at_50%_30%,#3d9099,#1f5f69_55%,#163f48)] shadow-[inset_0_0_0_1px_rgb(0_0_0/0.15)]"
                                     >
-                                        {m.mode === "video" ? (
-                                            <Safe
-                                                fallback={
-                                                    <Image src="/media/samid-polaroid.webp" alt="" fill sizes="(min-width: 768px) 384px, 78vw" className="object-cover" />
-                                                }
-                                            >
-                                                <div aria-hidden className="absolute aspect-[9/16]" style={CROP}>
-                                                    {CLIPS.map((c) => (
-                                                        <AlphaVideo
-                                                            key={c}
-                                                            videoRef={m.videoRef(c)}
-                                                            src={MEDIA[c].video}
-                                                            poster={c === "idle" ? MEDIA.idle.still : undefined}
-                                                            loop={c === "idle"}
-                                                            preload="none"
-                                                            onPlaying={() => m.playing(c)}
-                                                            onEnded={() => m.ended(c)}
-                                                            onFail={m.fail}
-                                                            className={`absolute inset-0 ${m.shown === c ? "opacity-100" : "opacity-0"}`}
-                                                        />
-                                                    ))}
-                                                </div>
-                                            </Safe>
-                                        ) : (
-                                            <Image src="/media/samid-polaroid.webp" alt="" fill sizes="(min-width: 768px) 384px, 78vw" className="object-cover" />
-                                        )}
+                                        <Image src="/media/samid-polaroid.webp" alt="" fill sizes="(min-width: 768px) 384px, 78vw" className="object-cover" />
                                         <span className="sr-only">Samid, avatar 3D Irsyad Dimas: bertopi terbalik, berkacamata, dan berjaket denim</span>
                                         <div aria-hidden className="pol-sheen pointer-events-none absolute inset-0" />
                                     </div>
