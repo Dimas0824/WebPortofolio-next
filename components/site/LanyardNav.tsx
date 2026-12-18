@@ -25,7 +25,11 @@ const sizes = () => {
     const wide = innerWidth >= 1024;
     return {
         closed: wide ? { width: 112, height: 154 } : { width: 66, height: 92 },
-        open: wide ? { width: 290, height: 430 } : { width: Math.min(276, innerWidth - 24), height: 410 },
+        // Sisakan ruang untuk gantungan dan margin bawah, termasuk saat ponsel mendatar.
+        open: {
+            width: Math.min(wide ? 316 : 296, innerWidth - 24),
+            height: Math.min(wide ? 464 : 444, innerHeight - (wide ? 84 : 44)),
+        },
     };
 };
 
@@ -150,7 +154,10 @@ export default function LanyardNav() {
         if (swing.current) gsap.set(swing.current, { rotation: 0 });
         gsap.to(c, { ...(open ? s.open : s.closed), rotateY: open ? 180 : 0, duration: d, ease: "expo.inOut", overwrite: true });
         let t: ReturnType<typeof setTimeout> | undefined;
-        if (open) t = setTimeout(() => firstItem.current?.focus({ preventScroll: true }), d * 600);
+        if (open) {
+            menu.current?.firstElementChild?.scrollTo(0, 0);
+            t = setTimeout(() => firstItem.current?.focus({ preventScroll: true }), d * 600);
+        }
         const onKey = (e: KeyboardEvent) => {
             if (e.key === "Escape") {
                 setOpen(false);
@@ -195,13 +202,27 @@ export default function LanyardNav() {
                 <div ref={swing} className="flex flex-col items-center" style={{ transformOrigin: "50% 0%" }}>
                     {/* tali lanyard dari tepi atas layar */}
                     {/* di seksi Pengalaman tali disembunyikan: lanyard fisik di seksi itu satu-satunya tali */}
-                    <div aria-hidden className={`strap h-5 w-3 rounded-b-sm shadow-[2px_0_6px_rgb(0_0_0/0.25)] transition-opacity duration-500 lg:h-14 lg:w-4 ${bare ? "opacity-0" : ""}`} />
-                    {/* klip baja */}
-                    <div aria-hidden className={`relative -mt-1 h-5 w-6 transition-opacity duration-500 lg:h-6 lg:w-7 ${bare ? "opacity-0" : ""}`}>
-                        <div className="absolute inset-x-1 top-0 h-3 rounded-t-md border-[3px] border-b-0 border-[#a7afb1]" />
-                        <div className="absolute inset-x-[5px] top-2 h-4 rounded-[5px] bg-[linear-gradient(90deg,#7c8587,#e5e9e8_45%,#9aa3a5_60%,#6b7476)] shadow-[0_3px_6px_rgb(0_0_0/0.35)] lg:inset-x-[6px] lg:h-5" />
+                    <div aria-hidden className={`pointer-events-none relative z-10 flex h-8 flex-col items-center transition-opacity duration-300 lg:h-[72px] ${bare ? "opacity-0" : ""}`}>
+                        <span className="strap flex w-3 flex-1 items-center overflow-hidden rounded-b-sm lg:w-5">
+                            <span className="display hidden rotate-180 whitespace-nowrap text-[0.65rem] text-[#41180c] [writing-mode:vertical-rl] lg:block">ID: Samid</span>
+                        </span>
+                        <svg viewBox="0 0 32 36" className="-mb-[9px] -mt-1 w-5 drop-shadow-sm lg:-mb-3 lg:w-8">
+                            <defs>
+                                <linearGradient id="nav-steel">
+                                    <stop stopColor="#526064" />
+                                    <stop offset=".25" stopColor="#eef4ed" />
+                                    <stop offset=".54" stopColor="#849194" />
+                                    <stop offset=".8" stopColor="#e1e4df" />
+                                    <stop offset="1" stopColor="#4d585b" />
+                                </linearGradient>
+                            </defs>
+                            <path d="M5 2h22c3 0 3 13-11 13S2 2 5 2Z" fill="none" stroke="url(#nav-steel)" strokeWidth="3" />
+                            <path d="M13 14h6v6h-6z" fill="url(#nav-steel)" />
+                            <rect x="10" y="18" width="12" height="17" rx="3" fill="url(#nav-steel)" stroke="#526064" strokeWidth=".7" />
+                            <circle cx="16" cy="23" r="1.5" fill="#47565a" />
+                        </svg>
                     </div>
-                    <div className="-mt-1 [perspective:1100px]">
+                    <div className="[perspective:1100px]">
                         <div ref={card} className="relative [transform-style:preserve-3d]" style={{ width: 112, height: 154 }}>
                             {/* depan: seluruh kartu = tombol menu */}
                             <button
@@ -212,13 +233,12 @@ export default function LanyardNav() {
                                 aria-controls="lanyard-menu"
                                 aria-label={`Buka menu navigasi. Sekarang di ${pad(active)} ${cur.label}`}
                                 tabIndex={open ? -1 : 0}
-                                className="navcard absolute inset-0 flex cursor-pointer flex-col items-center rounded-[11px] px-1.5 pb-1.5 pt-1 [backface-visibility:hidden] transition-[filter] hover:brightness-110 lg:rounded-[14px] lg:px-2.5 lg:pb-2.5 lg:pt-2"
+                                className="navcard group absolute inset-0 flex flex-col items-center overflow-hidden rounded-[9px] px-1.5 pb-1.5 pt-3 [backface-visibility:hidden] lg:rounded-[14px] lg:px-3 lg:pb-3 lg:pt-5"
                             >
-                                <span aria-hidden className="h-1 w-5 rounded-full bg-black/40 shadow-[inset_0_1px_2px_rgb(0_0_0/0.6)] lg:h-1.5 lg:w-7" />
-                                <span aria-hidden className="mt-1 flex w-full items-center justify-between text-[0.5rem] font-extrabold tracking-[0.1em] lg:mt-1.5 lg:text-[0.6rem] lg:tracking-[0.16em]">
-                                    <span className="rounded-[3px] bg-ivory px-1 text-petrol">ID:</span>
+                                <span aria-hidden className="flex w-full items-center justify-between">
+                                    <span className="nav-id display display-wide text-[0.6rem] lg:text-[0.85rem]">ID:</span>
                                     {/* petunjuk menu: terlihat tanpa hover */}
-                                    <span className="flex items-center gap-1 text-ivory/80">
+                                    <span className="flex items-center gap-1 text-[0.6rem] font-extrabold tracking-wider transition-colors group-hover:text-orange group-focus-visible:text-orange">
                                         <svg viewBox="0 0 12 10" className="h-2 w-2.5 lg:h-2.5 lg:w-3" fill="currentColor">
                                             <rect width="12" height="2" rx="1" />
                                             <rect y="4" width="12" height="2" rx="1" />
@@ -227,17 +247,18 @@ export default function LanyardNav() {
                                         <span className="hidden lg:inline">MENU</span>
                                     </span>
                                 </span>
-                                <span aria-hidden className="relative mt-auto block h-[1.85rem] w-full overflow-hidden lg:h-[3rem]">
-                                    <span ref={num} className="display display-wide absolute inset-x-0 bottom-0 block text-center text-[1.95rem] leading-[0.95] lg:text-[3.2rem]">
+                                <span aria-hidden className="relative mt-auto block h-[1.85rem] w-full overflow-hidden lg:h-[3.25rem]">
+                                    <span ref={num} className="display display-wide absolute inset-x-0 bottom-0 block text-center text-[1.95rem] lg:text-[3.4rem]">
                                         {pad(active)}
+                                        <span className="ml-[0.04em] inline-block size-[0.16em] rounded-full bg-cta" />
                                     </span>
                                 </span>
-                                <span aria-hidden className="mt-0.5 block w-full truncate text-center text-[0.48rem] font-extrabold uppercase tracking-[0.06em] lg:text-[0.68rem] lg:tracking-[0.12em]">
+                                <span aria-hidden className="mt-0.5 block w-full text-center text-[0.55rem] font-extrabold uppercase tracking-[0.03em] max-lg:font-display max-lg:[font-variation-settings:'wdth'_72] lg:text-[0.64rem] lg:tracking-[0.08em]">
                                     {cur.label}
                                 </span>
-                                <span aria-hidden className="relative mt-1 block h-2.5 w-full text-ivory/35 lg:mt-1.5 lg:h-5">
+                                <span aria-hidden className="relative mt-1 block h-2.5 w-full text-ivory/55 lg:mt-2 lg:h-4">
                                     <span className="barcode absolute inset-0" />
-                                    <span className="barcode absolute inset-y-0 left-0 text-[#ff6035] transition-[width] duration-300" style={{ width: `${Math.max(4, progress * 100)}%` }} />
+                                    <span className="barcode absolute inset-y-0 left-0 text-cta transition-[width] duration-300" style={{ width: `${Math.max(4, progress * 100)}%` }} />
                                 </span>
                             </button>
                             {/* belakang = menu */}
@@ -251,65 +272,75 @@ export default function LanyardNav() {
                                     // Tab keluar dari menu -> tutup tanpa merebut fokus
                                     if (open && !menu.current?.contains(e.relatedTarget as Node)) close(false);
                                 }}
-                                className="navcard absolute inset-0 flex flex-col rounded-[18px] p-4 [backface-visibility:hidden] [transform:rotateY(180deg)] lg:p-5"
+                                className="navcard absolute inset-0 overflow-hidden rounded-[18px] pb-1 pt-4 [backface-visibility:hidden] [transform:rotateY(180deg)] lg:pt-5"
                             >
-                                <div className="flex items-center justify-between">
-                                    <span className="rounded-[4px] bg-ivory px-1.5 py-0.5 text-[0.7rem] font-black tracking-wider text-petrol">ID: MENU</span>
-                                    <button
-                                        type="button"
-                                        onClick={() => close()}
-                                        aria-label="Tutup menu"
-                                        className="grid h-10 w-10 place-items-center rounded-full bg-black/25 transition-colors hover:bg-cta hover:text-ink"
-                                    >
-                                        <IconX />
-                                    </button>
+                                <div data-lenis-prevent className="flex h-full flex-col overflow-y-auto overscroll-contain px-5 pb-4 pt-1 lg:px-6 lg:pb-5">
+                                    <div className="flex items-center justify-between">
+                                        <span className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-[0.16em]">
+                                            <span className="nav-id display display-wide text-lg">ID:</span> Menu
+                                        </span>
+                                        <button
+                                            type="button"
+                                            onClick={() => close()}
+                                            aria-label="Tutup menu"
+                                            className="grid size-10 place-items-center rounded-full border border-ivory/20 transition-colors hover:bg-ivory hover:text-petrol"
+                                        >
+                                            <IconX className="size-5" />
+                                        </button>
+                                    </div>
+                                    <ul className="mt-2 grid min-h-[220px] flex-1 auto-rows-fr">
+                                        {SECTIONS.map((s, i) => (
+                                            <li key={s.id}>
+                                                <button
+                                                    ref={i === 0 ? firstItem : undefined}
+                                                    type="button"
+                                                    onClick={() => go(s.id)}
+                                                    aria-current={i === active ? "location" : undefined}
+                                                    className={`flex size-full items-center gap-3 border-b border-hairline text-left transition-colors ${
+                                                        i === active ? "text-orange" : "text-ivory hover:text-orange"
+                                                    }`}
+                                                >
+                                                    <span className={`font-mono text-xs font-bold ${i === active ? "" : "text-muted"}`}>{pad(i)}</span>
+                                                    <span className="display text-[1.65rem] lg:text-[1.85rem]">{s.label}</span>
+                                                    {i === active && (
+                                                        <svg aria-hidden viewBox="0 0 40 24" className="ml-auto w-8 shrink-0" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
+                                                            <path d="M37 5Q30 18 5 13M14 5L3 13L14 21" />
+                                                        </svg>
+                                                    )}
+                                                </button>
+                                            </li>
+                                        ))}
+                                    </ul>
+                                    <div className="my-2 flex min-h-11 items-center justify-between text-xs font-bold">
+                                        <button
+                                            type="button"
+                                            onClick={(e) => toggleTheme({ x: e.clientX, y: e.clientY })}
+                                            className="inline-flex min-h-11 items-center gap-1.5 transition-colors hover:text-orange"
+                                        >
+                                            <ThemeIcon dark={theme === "dark"} className="size-4" /> {themeTargetLabel(theme)}
+                                        </button>
+                                        <span aria-hidden className="h-4 w-px bg-ivory/20" />
+                                        <button
+                                            type="button"
+                                            onClick={() => setMotionPaused(!paused)}
+                                            aria-pressed={paused}
+                                            className="inline-flex min-h-11 items-center gap-1.5 transition-colors hover:text-orange"
+                                        >
+                                            <svg aria-hidden className="size-4" viewBox="0 0 16 16" fill="currentColor">
+                                                <path d={paused ? "M3 2L14 8L3 14Z" : "M3 2H6V14H3ZM10 2H13V14H10Z"} />
+                                            </svg>
+                                            {paused ? "Putar animasi" : "Jeda animasi"}
+                                        </button>
+                                    </div>
+                                    <div className="flex items-center gap-3">
+                                        <a href={`mailto:${profile.contacts.email}`} className="pill pill-cta min-h-11 flex-1 justify-center px-3 py-2 text-sm">
+                                            Kirim email <ArrowNE />
+                                        </a>
+                                        <button type="button" onClick={() => go("top")} aria-label="Ke atas" title="Ke atas" className="grid size-11 place-items-center rounded-full border border-ivory/25 text-xl transition-colors hover:bg-ivory hover:text-petrol">
+                                            <ArrowUp />
+                                        </button>
+                                    </div>
                                 </div>
-                                <ul className="mt-3 flex-1">
-                                    {SECTIONS.map((s, i) => (
-                                        <li key={s.id}>
-                                            <button
-                                                ref={i === 0 ? firstItem : undefined}
-                                                type="button"
-                                                onClick={() => go(s.id)}
-                                                aria-current={i === active ? "location" : undefined}
-                                                className={`group flex min-h-11 w-full items-baseline gap-3 border-b border-ivory/12 py-1.5 text-left transition-colors ${
-                                                    i === active ? "text-orange" : "text-ivory hover:text-orange"
-                                                }`}
-                                            >
-                                                <span className="font-mono text-[0.7rem] text-ivory/60">{pad(i)}</span>
-                                                <span className="display text-[1.55rem] leading-none lg:text-[1.7rem]">{s.label}</span>
-                                                {i === active && (
-                                                    <span className="ml-auto text-[0.62rem] font-bold uppercase tracking-[0.12em]">
-                                                        di sini <span aria-hidden>●</span>
-                                                    </span>
-                                                )}
-                                            </button>
-                                        </li>
-                                    ))}
-                                </ul>
-                                <div className="mt-3 flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-                                    <button
-                                        type="button"
-                                        onClick={(e) => toggleTheme({ x: e.clientX, y: e.clientY })}
-                                        className="pill min-h-9 bg-black/25 px-3 py-1.5 text-xs text-ivory hover:bg-black/40"
-                                    >
-                                        <ThemeIcon dark={theme === "dark"} /> {themeTargetLabel(theme)}
-                                    </button>
-                                    <button
-                                        type="button"
-                                        onClick={() => setMotionPaused(!paused)}
-                                        aria-pressed={paused}
-                                        className="min-h-9 text-xs font-bold text-ivory/80 hover:text-ivory"
-                                    >
-                                        {paused ? "Putar animasi" : "Jeda animasi"}
-                                    </button>
-                                    <button type="button" onClick={() => go("top")} className="inline-flex min-h-9 items-center gap-1 text-xs font-bold text-ivory/80 hover:text-ivory">
-                                        Ke atas <ArrowUp />
-                                    </button>
-                                </div>
-                                <a href={`mailto:${profile.contacts.email}`} className="pill pill-cta mt-3 justify-center px-3 py-2 text-sm">
-                                    Kirim email <ArrowNE />
-                                </a>
                             </div>
                         </div>
                     </div>

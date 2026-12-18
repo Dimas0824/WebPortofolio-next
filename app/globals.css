@@ -88,8 +88,7 @@ html[data-theme="paper"] {
 
 /* "Pulau gelap": benda bertinta tetap (kartu ID teal, sampul proyek, stempel) memakai token Darkroom
    di kedua tema, supaya teks di dalamnya tetap krem di atas teal. */
-.on-dark,
-.navcard {
+.on-dark {
   --color-ivory: #f2efda;
   --color-strong: #ffffff;
   --color-muted: #a9bdbb;
@@ -166,7 +165,8 @@ html[data-theme="paper"] {
     radial-gradient(100% 70% at 50% -20%, var(--vignette), transparent 60%),
     var(--color-petrol);
 }
-.site-bg::after {
+.site-bg::after,
+.navcard::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -174,8 +174,8 @@ html[data-theme="paper"] {
   mix-blend-mode: soft-light;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
-/* Paper: serat kertas gelap tipis (latar saja; wajah, video, screenshot, dan teks berada di atasnya) */
-html[data-theme="paper"] .site-bg::after {
+/* Serat kertas untuk latar halaman dan badge navigasi. */
+html[data-theme="paper"] :is(.site-bg, .navcard)::after {
   opacity: 0.07;
   mix-blend-mode: multiply;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .28 0 0 0 0 .15 0 0 0 1.1 -.1'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
@@ -872,19 +872,62 @@ dialog.sheet[open] .sheet-panel {
 
 /* ───────────────── Navigasi lanyard ───────────────── */
 .strap {
+  justify-content: center;
   background:
-    repeating-linear-gradient(35deg, transparent 0 3px, rgb(0 0 0 / 0.12) 3px 6px),
-    linear-gradient(90deg, #d9461f, #ff6035 45%, #e9542b);
+    repeating-linear-gradient(35deg, transparent 0 1px, rgb(52 13 0 / 0.16) 1px 2px),
+    repeating-linear-gradient(-35deg, transparent 0 1px, rgb(255 243 191 / 0.1) 1px 2px),
+    linear-gradient(90deg, #cc401b, #ff662b 14%, #fa5a21 84%, #bb3719);
+  box-shadow: inset 0 -3px 0 rgb(78 27 5 / 0.25), 2px 0 5px rgb(0 0 0 / 0.18);
 }
 .navcard {
-  background: linear-gradient(160deg, #1d4a52 0%, #153a42 45%, #0f2c33 100%);
+  color: var(--color-ivory);
+  background: linear-gradient(155deg, #1e363c, var(--color-petrol-hi) 48%, #0f2026);
   box-shadow:
-    inset 0 2px 0 rgb(255 255 255 / 0.14),
-    inset 0 -6px 14px rgb(0 0 0 / 0.25),
-    0 24px 40px -16px var(--shade);
+    inset 0 0 0 1px rgb(247 255 251 / 0.28),
+    inset 0 0 0 4px rgb(229 248 248 / 0.06),
+    inset 0 0 0 5px rgb(0 0 0 / 0.3),
+    0 2px 0 #040a0c,
+    0 6px 12px -5px var(--shade),
+    0 22px 36px -14px var(--shade);
 }
 html[data-theme="paper"] .navcard {
-  background: linear-gradient(160deg, #2b6f78 0%, #1e5560 45%, #17434d 100%);
+  background: linear-gradient(155deg, #fffdf2, var(--color-petrol) 62%, #ebe5d1);
+  box-shadow:
+    inset 0 0 0 1px rgb(44 55 45 / 0.35),
+    inset 0 0 0 4px rgb(255 255 255 / 0.55),
+    inset 0 0 0 5px rgb(44 55 45 / 0.17),
+    0 2px 0 #b4ad97,
+    0 6px 12px -5px var(--shade),
+    0 22px 36px -14px var(--shade);
+}
+.navcard::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 5px;
+  translate: -50% 0;
+  width: 20px;
+  height: 4px;
+  border-radius: 99px;
+  background: #273234;
+  box-shadow: inset 0 2px 3px #050b0c, 0 1px 1px rgb(255 255 255 / 0.55);
+}
+@media (min-width: 1024px) {
+  .navcard::before {
+    top: 7px;
+    width: 32px;
+    height: 6px;
+  }
+}
+.navcard::after {
+  pointer-events: none;
+  border-radius: inherit;
+}
+.nav-id {
+  padding: 0.25em 0.42em;
+  color: var(--color-petrol);
+  background: var(--color-ivory);
+  clip-path: polygon(0.28em 0, calc(100% - 0.28em) 0, 100% 0.28em, 100% calc(100% - 0.28em), calc(100% - 0.28em) 100%, 0.28em 100%, 0 calc(100% - 0.28em), 0 0.28em);
 }
 
 /* scrollbar halus */
