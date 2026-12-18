@@ -170,6 +170,14 @@ export default function Hero() {
                     />
                     {/* coretan kaget di kiri kepala */}
                     <Rays className={`left-[13%] top-[6%] w-[13%] -scale-x-100 transition-transform duration-300 ${m.shown !== "idle" ? "-rotate-6 scale-y-125" : ""}`} />
+                    {m.shown === "wave" && (
+                        <span aria-hidden className="hero-hello pointer-events-none absolute right-[86%] top-[5%] -rotate-12 font-hand text-[clamp(1.35rem,3.6svh,2.25rem)] leading-none text-orange">
+                            Hai!
+                            <svg viewBox="0 0 50 8" className="w-full" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                                <path d="M3 5Q21 0 47 4M23 7Q36 5 42 6" />
+                            </svg>
+                        </span>
+                    )}
                     {/* dua sparkle dengan goresan oranye kecil; ikut "terkejut" saat Samid bereaksi */}
                     <SparkBurst className="left-[5%] top-[62%] w-[16%]" angles={[188, 152, 122]} pop={m.shown !== "idle"} />
                     <SparkBurst className="left-[86%] top-[77%] w-[12%]" angles={[-62, -32, -4]} pop={m.shown !== "idle"} delay={1.2} />

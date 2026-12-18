@@ -162,7 +162,16 @@ export default function Tech() {
                                         on ? "text-orange" : "text-ivory hover:text-orange"
                                     }`}
                                 >
-                                    <span className={`transition-transform duration-500 ease-out-expo ${on ? "translate-x-0" : "group-hover:translate-x-2"}`}>{t.label}</span>
+                                    <span className={`flex items-center gap-2 transition-transform duration-500 ease-out-expo lg:gap-4 ${on ? "translate-x-0" : "group-hover:translate-x-2"}`}>
+                                        {t.label}
+                                        {on && (
+                                            <span aria-hidden className="pad-lights grid shrink-0 grid-cols-2 gap-[3px]">
+                                                {keys.map((key, slot) => (
+                                                    <span key={key.icon.label} data-lit={party || sel === slot} />
+                                                ))}
+                                            </span>
+                                        )}
+                                    </span>
                                     <span
                                         data-arrow
                                         aria-hidden

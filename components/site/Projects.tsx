@@ -172,6 +172,10 @@ function Folder({
                 ))}
             </span>
             <span aria-hidden className="pf-front pf-tex">
+                <svg className="pf-clip" viewBox="0 0 20 45" fill="none" strokeLinecap="round">
+                    <path d="M3 7C3 -1 17 -1 17 7V34C17 45 3 45 3 34V13C3 6 12 6 12 13V33" stroke="#39454a" strokeWidth="3.4" />
+                    <path d="M3 7C3 -1 17 -1 17 7V34C17 45 3 45 3 34V13C3 6 12 6 12 13V33" stroke="#e1e4d9" strokeWidth="1.7" />
+                </svg>
                 <span className="pf-label">
                     <span className="font-display text-[clamp(1rem,1.7vw,1.45rem)] font-extrabold leading-none">{label}</span>
                     <span className="font-display text-[clamp(0.8rem,1.1vw,1rem)] font-bold leading-none text-[#c7401b]">{count} proyek</span>

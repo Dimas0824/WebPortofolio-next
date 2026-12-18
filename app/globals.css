@@ -345,6 +345,79 @@ html[data-paused] .glint {
   animation: none;
 }
 
+/* Aksen kecil mengikuti aksi pengguna dan kontrol gerak situs. */
+.hero-hello {
+  width: 1.5em;
+  opacity: 0;
+}
+.pf-clip {
+  position: absolute;
+  top: -5%;
+  right: 9%;
+  width: 6%;
+  rotate: 9deg;
+  transform-origin: 50% 10%;
+  filter: drop-shadow(1px 2px 1px rgb(0 0 0 / 0.28));
+}
+.pad-lights > span {
+  width: clamp(4px, 0.4vw, 6px);
+  aspect-ratio: 1;
+  border-radius: 25%;
+  background: currentColor;
+  opacity: 0.38;
+}
+.pad-lights > [data-lit="true"] {
+  opacity: 1;
+  box-shadow: 0 0 5px rgb(255 96 53 / 0.5);
+}
+@keyframes hello {
+  0%, 100% { opacity: 0; translate: 0 4px; }
+  15%, 78% { opacity: 1; translate: 0 0; }
+}
+@keyframes ink-stroke {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+@keyframes badge-scan {
+  from { left: -2px; }
+  to { left: 100%; }
+}
+@keyframes clip-swing {
+  35% { rotate: -6deg; }
+  70% { rotate: 13deg; }
+}
+@keyframes key-light {
+  45% { scale: 1.5; }
+}
+@keyframes flight-trail {
+  to { stroke-dashoffset: -39; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-paused], [data-rm]) {
+    & .hero-hello { animation: hello 1.7s var(--ease-out-expo) 0.15s; }
+    & .hero .pill svg,
+    & .copy-email rect { transition: translate 260ms var(--ease-spring); }
+    & .hero .pill:is(:hover, :focus-visible) svg { translate: 0 3px; }
+    & .flip-scene button:is(:hover, :focus-visible) .pol-star path:first-child,
+    & .copy-tick {
+      stroke-dasharray: 1;
+      animation: ink-stroke 460ms ease-out;
+    }
+    & .pf-folder[data-peek="true"] .pf-clip { animation: clip-swing 520ms ease-out; }
+    & .badge-scan::after {
+      content: "";
+      position: absolute;
+      inset-block: 0;
+      width: 2px;
+      background: var(--color-orange);
+      animation: badge-scan 640ms ease-in-out both;
+    }
+    & .pad-lights > [data-lit="true"] { animation: key-light 320ms ease-out; }
+    & .copy-email:is(:hover, :focus-visible) rect { translate: 2px 2px; }
+    & .paper-flight.is-aim > path { animation: flight-trail 750ms ease-out; }
+  }
+}
+
 /* ───────────────── Polaroid (Tentang) ───────────────── */
 .flip-scene {
   perspective: 1600px;

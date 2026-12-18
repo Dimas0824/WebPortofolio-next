@@ -212,7 +212,20 @@ export default function About() {
                                         <div aria-hidden className="pol-sheen pointer-events-none absolute inset-0" />
                                     </div>
                                     <span aria-hidden className="pol-curl" />
-                                    <p aria-hidden className="absolute bottom-[5.5%] left-[12%] -rotate-[6deg] font-hand text-[clamp(2rem,3.6vw,2.7rem)] leading-none text-[#1c2a31]">
+                                    <svg
+                                        aria-hidden
+                                        viewBox="0 0 64 48"
+                                        className="pol-star pointer-events-none absolute bottom-[5%] right-[15%] w-[14%] -rotate-12 text-[#b84220]"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        strokeWidth="2.6"
+                                        strokeLinecap="round"
+                                        strokeLinejoin="round"
+                                    >
+                                        <path pathLength="1" d="M8 32Q19 15 29 6L32 40Q23 25 5 15Q26 14 45 18Q29 23 8 34" />
+                                        <path d="M48 10L52 4M53 16L61 14M51 24L56 27" />
+                                    </svg>
+                                    <p aria-hidden className="absolute bottom-[5.5%] left-[12%] w-[42%] -rotate-[6deg] font-hand text-[clamp(2rem,3.6vw,2.7rem)] leading-none text-[#1c2a31]">
                                         Samid
                                         <svg viewBox="0 0 200 20" className="-mt-1 ml-[8%] block w-[92%] text-[#1c2a31]" fill="none">
                                             <path ref={sign} className="sign-path" d="M2 14 C 50 4, 120 2, 198 9" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />

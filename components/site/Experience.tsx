@@ -223,6 +223,7 @@ export default function Experience() {
                                     >
                                         <span aria-hidden className={`h-[1em] w-1.5 border border-current transition-colors ${on ? "bg-orange" : "group-hover:bg-orange/50"}`} />
                                         {t.kicker}
+                                        {on && <span aria-hidden className="badge-scan barcode relative h-[0.8em] w-12 overflow-hidden text-ivory/35 md:w-16" />}
                                         <span className="sr-only">: tampilkan di kartu ID</span>
                                     </button>
                                     <h3 className="font-display text-[clamp(1.65rem,3.8vw,4rem)] font-black leading-[1.04] tracking-tight text-ivory">{t.title}</h3>

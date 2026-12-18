@@ -124,7 +124,7 @@ export default function Contact() {
                             <Dot />
                         </Split>
                     </h2>
-                    <div data-rv className="mt-8 flex flex-wrap items-center gap-x-8 gap-y-3">
+                    <div data-rv className="mt-8 flex flex-wrap items-center gap-x-3 gap-y-3 sm:gap-x-8">
                         <a
                             href={`mailto:${email}`}
                             onClick={fly}
@@ -136,7 +136,7 @@ export default function Contact() {
                         >
                             Kirim email <ArrowNE />
                         </a>
-                        <button type="button" onClick={doCopy} className="min-h-11 text-[clamp(1rem,1.2vw,1.15rem)] font-bold text-ivory transition-colors hover:text-orange">
+                        <button type="button" onClick={doCopy} className="copy-email inline-flex min-h-11 min-w-[6.8em] items-center gap-2 text-[clamp(1rem,1.2vw,1.15rem)] font-bold text-ivory transition-colors hover:text-orange">
                             {copy === "ok" ? (
                                 <span className="inline-flex items-center gap-2 text-orange">
                                     Tersalin
@@ -150,11 +150,17 @@ export default function Contact() {
                                         strokeLinecap="round"
                                         strokeLinejoin="round"
                                     >
-                                        <path d="M4 12.5 9.5 18 20 6" />
+                                        <path className="copy-tick" pathLength="1" d="M4 12.5 9.5 18 20 6" />
                                     </svg>
                                 </span>
                             ) : (
-                                "Salin email"
+                                <>
+                                    Salin email
+                                    <svg aria-hidden viewBox="0 0 24 24" className="size-[1em] overflow-visible" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                                        <path d="M5 16H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v1" />
+                                        <rect x="8" y="8" width="13" height="13" rx="2" />
+                                    </svg>
+                                </>
                             )}
                         </button>
                         {/* pesawat kertas di ruang antara CTA dan avatar (layar lebar saja) */}
