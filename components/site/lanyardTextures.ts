@@ -9,10 +9,10 @@ export type Fonts = { display: string; sans: string; hand: string };
 /** ukuran kanvas kartu (rasio = rasio bidang kartu di 3D) */
 export const CARD_PX = { w: 600, h: 920 } as const;
 /** posisi foil hologram di kanvas kartu (px) */
-export const FOIL_PX = { x: 448, y: 820, w: 104, h: 76 } as const;
+export const FOIL_PX = { x: 439, y: 793, w: 116, h: 100 } as const;
 
-const INK = "#102b33";
-const ORANGE_INK = "#c7401b";
+const INK = "#071b21";
+const ORANGE_INK = "#ff5526";
 
 function fontsFromPage(): Fonts {
     const cs = getComputedStyle(document.documentElement);
@@ -80,13 +80,13 @@ function barcode(ctx: CanvasRenderingContext2D, x: number, y: number, w: number,
     let cx = x;
     ctx.fillStyle = INK;
     while (cx < x + w) {
-        const bw = 2 + Math.floor(r() * 3) * 2;
-        if (r() > 0.32) ctx.fillRect(cx, y, Math.min(bw, x + w - cx), h);
-        cx += bw + 2 + Math.floor(r() * 2) * 2;
+        const bw = 3 + Math.floor(r() * 4) * 2;
+        ctx.fillRect(cx, y, Math.min(bw, x + w - cx), h);
+        cx += bw + 3 + Math.floor(r() * 3) * 2;
     }
 }
 
-/** Muka kartu ID. magang = potret badge + "MIS Intern", pendidikan = potret polaroid + "Mahasiswa". */
+/** Muka kartu ID memakai foto dan peran yang sama dengan poster HTML. */
 export function drawCardFace(side: BadgeSide, img: HTMLImageElement | null, f: Fonts): HTMLCanvasElement {
     const { w: W, h: H } = CARD_PX;
     const { c, ctx } = canvas(W, H);
@@ -97,22 +97,22 @@ export function drawCardFace(side: BadgeSide, img: HTMLImageElement | null, f: F
     ctx.save();
     ctx.clip();
     const paper = ctx.createLinearGradient(0, 0, W * 0.3, H);
-    paper.addColorStop(0, "#f7f3e4");
-    paper.addColorStop(1, "#e9e3cc");
+    paper.addColorStop(0, "#fff4e1");
+    paper.addColorStop(1, "#e9d9bf");
     ctx.fillStyle = paper;
     ctx.fillRect(0, 0, W, H);
     // serat kertas tipis
     const r = rand(side === "magang" ? 7 : 11);
-    ctx.globalAlpha = 0.05;
+    ctx.globalAlpha = 0.09;
     ctx.fillStyle = "#6b5a30";
-    for (let i = 0; i < 900; i++) ctx.fillRect(r() * W, r() * H, 1 + r() * 2, 1);
+    for (let i = 0; i < 18000; i++) ctx.fillRect(r() * W, r() * H, 1 + r() * 2, 1);
     ctx.globalAlpha = 1;
 
     // jendela foto
     const px = 36;
-    const py = 36;
+    const py = 24;
     const pw = W - 72;
-    const ph = 470;
+    const ph = 445;
     rr(ctx, px, py, pw, ph, 22);
     ctx.save();
     ctx.clip();
@@ -123,10 +123,11 @@ export function drawCardFace(side: BadgeSide, img: HTMLImageElement | null, f: F
     ctx.fillStyle = bg;
     ctx.fillRect(px, py, pw, ph);
     if (img) {
-        const s = Math.max(pw / img.naturalWidth, ph / img.naturalHeight);
+        const s = Math.max(pw / img.naturalWidth, ph / img.naturalHeight) * (side === "magang" ? 1.03 : 0.88);
         const dw = img.naturalWidth * s;
         const dh = img.naturalHeight * s;
-        const dy = side === "magang" ? py - (dh - ph) * 0.02 : py + 18;
+        const dy = side === "magang" ? py - 29 : py + 6;
+        ctx.filter = "contrast(1.13) saturate(1.15)";
         ctx.drawImage(img, px + (pw - dw) / 2, dy, dw, dh);
     }
     ctx.restore();
@@ -134,39 +135,39 @@ export function drawCardFace(side: BadgeSide, img: HTMLImageElement | null, f: F
     // nama (display condensed)
     ctx.fillStyle = INK;
     ctx.textBaseline = "alphabetic";
-    ctx.font = `condensed 900 104px ${f.display}`;
-    ctx.fillText(BADGE_NAME[0].toUpperCase(), 38, 600);
-    ctx.fillText(BADGE_NAME[1].toUpperCase(), 38, 688);
+    ctx.font = `condensed 900 109px ${f.display}`;
+    ctx.fillText(BADGE_NAME[0].toUpperCase(), 38, 560);
+    ctx.fillText(BADGE_NAME[1].toUpperCase(), 38, 646);
 
     // peran
-    ctx.font = `800 38px ${f.sans}`;
-    ctx.fillText(entry.role, 42, 746);
+    ctx.font = `800 46px ${f.sans}`;
+    ctx.fillText(entry.role, 42, 707);
     const rw = ctx.measureText(entry.role).width;
     ctx.fillStyle = ORANGE_INK;
-    ctx.font = `800 44px ${f.sans}`;
-    ctx.fillText("*", 52 + rw, 750);
+    ctx.font = `800 56px ${f.sans}`;
+    ctx.fillText("*", 52 + rw, 711);
     if (entry.note) {
         ctx.fillStyle = "#3b5359";
         ctx.font = `700 22px ${f.sans}`;
-        ctx.fillText(entry.note, 42, 780);
+        ctx.fillText(entry.note, 42, 740);
     }
 
     // barcode dekoratif
-    barcode(ctx, 42, entry.note ? 796 : 772, 380, entry.note ? 42 : 54, side === "magang" ? 1337 : 4242);
+    barcode(ctx, 42, entry.note ? 754 : 732, 495, entry.note ? 40 : 57, side === "magang" ? 1337 : 4242);
 
     // tanda tangan
     ctx.save();
-    ctx.translate(56, 890);
+    ctx.translate(64, 879);
     ctx.rotate(-0.12);
     ctx.fillStyle = "#1c2a31";
-    ctx.font = `600 64px ${f.hand}`;
+    ctx.font = `600 82px ${f.hand}`;
     ctx.fillText("Samid", 0, 0);
     ctx.strokeStyle = "#1c2a31";
     ctx.lineWidth = 3;
     ctx.lineCap = "round";
     ctx.beginPath();
     ctx.moveTo(-6, 14);
-    ctx.bezierCurveTo(50, 4, 120, 2, 190, -14);
+    ctx.bezierCurveTo(72, 2, 170, 1, 231, -9);
     ctx.stroke();
     ctx.restore();
 
@@ -180,13 +181,18 @@ export function drawCardFace(side: BadgeSide, img: HTMLImageElement | null, f: F
 }
 
 /** warna dasar pita: oranye bakar (satin poliester), bayangan & cahaya dihitung per-vertex di 3D */
-const STRAP = "#e2602a";
+const STRAP = "#f36420";
 
 /** rusuk tenun melintang + serat diagonal halus + tepi selvage (dipakai pita & lipatan) */
 function weave(ctx: CanvasRenderingContext2D, W: number, H: number) {
-    for (let y = 0; y < H; y += 4) {
-        ctx.fillStyle = y % 8 === 0 ? "rgba(255,226,206,0.10)" : "rgba(90,24,6,0.10)";
-        ctx.fillRect(0, y, W, 2);
+    const noise = rand(36);
+    for (let y = 0; y < H; y += 10) {
+        for (let x = (y % 20 ? 0 : -6); x < W; x += 12) {
+            ctx.fillStyle = `rgba(98,24,4,${0.2 + noise() * 0.26})`;
+            ctx.fillRect(x, y, 9, 5);
+            ctx.fillStyle = `rgba(255,227,163,${0.14 + noise() * 0.2})`;
+            ctx.fillRect(x + 2, y + 5, 9, 3);
+        }
     }
     ctx.globalAlpha = 0.07;
     ctx.strokeStyle = "#5a1806";
@@ -223,7 +229,7 @@ export function drawStrap(f: Fonts): HTMLCanvasElement {
     ctx.save();
     ctx.translate(W / 2, H / 2);
     ctx.rotate(-Math.PI / 2);
-    ctx.font = `condensed 900 178px ${f.display}`;
+    ctx.font = `condensed 900 151px ${f.display}`;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.letterSpacing = "4px";
@@ -239,7 +245,7 @@ export function drawStrap(f: Fonts): HTMLCanvasElement {
     return c;
 }
 
-/** ukuran ujung pita terlipat (rasio = BAND_W x FOLD_H di 3D) */
+/** Resolusi tekstur lipatan di ujung pita. */
 export const FOLD_PX = { w: 256, h: 352 } as const;
 
 /**
@@ -261,14 +267,14 @@ export function drawFold(): HTMLCanvasElement {
     ctx.fillRect(0, 0, W, 46);
     // jahitan kotak + silang (benang senada, sedikit lebih gelap)
     const bx = 34;
-    const by = 58;
+    const by = 39;
     const bw = W - 68;
-    const bh = 150;
+    const bh = 216;
     const stitch = (draw: () => void, color: string, off: number) => {
         ctx.save();
         ctx.translate(0, off);
         ctx.strokeStyle = color;
-        ctx.lineWidth = 3.2;
+        ctx.lineWidth = 6;
         ctx.lineCap = "round";
         ctx.setLineDash([9, 6]);
         ctx.beginPath();
@@ -304,12 +310,17 @@ export function drawFold(): HTMLCanvasElement {
 
 /** Foil pelangi lembut; offset tekstur digeser mengikuti sudut kartu. */
 export function drawFoil(): HTMLCanvasElement {
-    const { c, ctx } = canvas(256, 64);
-    const g = ctx.createLinearGradient(0, 0, 256, 0);
-    const stops = ["#f6c4d8", "#c9d8ff", "#bff1e3", "#fbf3b5", "#f6c4d8"];
+    const { c, ctx } = canvas(256, 128);
+    const g = ctx.createLinearGradient(0, 0, 256, 80);
+    const stops = ["#ffbdca", "#adbbff", "#62f7ec", "#fff695", "#ffbdca", "#adbbff"];
     stops.forEach((s, i) => g.addColorStop(i / (stops.length - 1), s));
     ctx.fillStyle = g;
-    ctx.fillRect(0, 0, 256, 64);
+    ctx.fillRect(0, 0, 256, 128);
+    const noise = rand(15);
+    for (let i = 0; i < 1600; i++) {
+        ctx.fillStyle = i % 2 ? "#fff6" : "#525ca629";
+        ctx.fillRect(noise() * 256, noise() * 128, 2, 3);
+    }
     return c;
 }
 
@@ -348,12 +359,12 @@ export function drawSleeve(): HTMLCanvasElement {
     holderPath(ctx, 1);
     ctx.clip();
     // plastik tipis sangat bening
-    ctx.fillStyle = "rgba(225,240,240,0.035)";
+    ctx.fillStyle = "rgba(225,240,240,0.009)";
     ctx.fillRect(0, 0, W, H);
     // bidang atas (PVC lebih tebal, sedikit berkabut)
     const head = ctx.createLinearGradient(0, 0, 0, pocket);
-    head.addColorStop(0, "rgba(235,246,246,0.16)");
-    head.addColorStop(1, "rgba(235,246,246,0.09)");
+    head.addColorStop(0, "rgba(235,241,244,0.11)");
+    head.addColorStop(1, "rgba(235,241,244,0.035)");
     ctx.fillStyle = head;
     ctx.fillRect(0, 0, W, pocket);
     // pita las di sekeliling tepi (antara tepi luar dan garis las)
@@ -365,7 +376,7 @@ export function drawSleeve(): HTMLCanvasElement {
 
     // garis las: terang + bayangan tipis di sisi dalam
     ctx.lineWidth = 2;
-    ctx.strokeStyle = "rgba(255,255,255,0.38)";
+    ctx.strokeStyle = "rgba(255,250,238,0.65)";
     holderPath(ctx, 13);
     ctx.stroke();
     ctx.strokeStyle = "rgba(0,0,0,0.25)";
@@ -424,7 +435,14 @@ export function drawSleeve(): HTMLCanvasElement {
     glint(6, 70, 6, 300, 3, 0.8);
     glint(70, 6, 330, 6, 3, 0.7);
     glint(W - 6, 420, W - 6, 760, 2.5, 0.45);
-    glint(150, H - 6, 420, H - 6, 2, 0.3);
+    glint(150, H - 6, 420, H - 6, 3, 0.76);
+    glint(6, 390, 6, 740, 4, 0.65);
+    glint(W - 5, 46, W - 5, 185, 4, 0.88);
+    glint(280, 5, 460, 5, 5, 0.85);
+    ctx.globalCompositeOperation = "destination-out";
+    slotPath(ctx, -1);
+    ctx.fillStyle = "#000";
+    ctx.fill();
     return c;
 }
 
@@ -465,21 +483,19 @@ export function drawGloss(): HTMLCanvasElement {
             ctx.restore();
         }
     };
-    band(40, 150, 0.1);
-    band(210, 26, 0.16);
-    band(250, 10, 0.12);
+    band(40, 130, 0.038);
+    band(210, 26, 0.042);
+    band(250, 10, 0.03);
     return c;
 }
 
-/** Bayangan lembut di belakang kartu (gradien radial alfa). */
+/** Bayangan mengikuti siluet holder dengan tepi lembut. */
 export function drawShadow(): HTMLCanvasElement {
-    const { c, ctx } = canvas(128, 160);
-    const g = ctx.createRadialGradient(64, 80, 8, 64, 80, 74);
-    g.addColorStop(0, "rgba(0,0,0,.75)");
-    g.addColorStop(0.55, "rgba(0,0,0,.32)");
-    g.addColorStop(1, "rgba(0,0,0,0)");
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, 128, 160);
+    const { c, ctx } = canvas(256, 360);
+    ctx.filter = "blur(14px)";
+    ctx.fillStyle = "#000";
+    rr(ctx, 46, 51, 164, 258, 18);
+    ctx.fill();
     return c;
 }
 

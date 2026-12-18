@@ -18,6 +18,7 @@ import {
     type RapierRigidBody,
     RigidBody,
     interactionGroups,
+    useBeforePhysicsStep,
     useRapier,
     useRopeJoint,
     useSphericalJoint,
@@ -25,35 +26,25 @@ import {
 import { type RefObject, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import type { BadgeSide } from "@/content/experience";
-import { CARD_PX, FOIL_PX, FOLD_PX, POCKET_TOP, SLOT, type BadgeArt } from "./lanyardTextures";
-import { shiftX, viewHeight } from "./lanyardLayout";
+import { CARD_PX, FOIL_PX, POCKET_TOP, SLOT, type BadgeArt } from "./lanyardTextures";
+import { BAND_W, CLASP, CLIP_LEN, FOLD_H, HOLDER, HOLDER_SCALE_X, PIVOT_X, REST_Y, RING_DEPTH, SWIVEL_TOP, shiftX, viewHeight } from "./lanyardLayout";
 import { studioEnvironment } from "./studioEnv";
 
 const FOV = 22;
-/** holder (plastik) & kartu di dalamnya, satuan dunia */
-const HOLDER = { w: 2.0, h: 3.22, r: 0.18, d: 0.06 };
+/** Kartu di dalam holder, satuan dunia */
 const CARD = { w: 1.84, h: 1.84 * (CARD_PX.h / CARD_PX.w) };
 const CARD_Y = HOLDER.h / 2 - POCKET_TOP - 0.02 - CARD.h / 2;
 const SLOT_Y = HOLDER.h / 2 - SLOT.fromTop;
 /** engsel kartu di slot, sedikit kanan dari tengah -> kartu diam miring ±6° seperti referensi */
-const PIVOT: [number, number, number] = [0.17, SLOT_Y, 0];
-const BAND_W = 0.4;
-/**
- * Rangkaian pengait (lokal pengait, y turun): ujung pita (0) -> lipatan jahit -> O-ring -> mata swivel
- * -> laras swivel -> lobster clasp, yang kaitnya menembus slot holder di -CLIP_LEN.
- */
-const FOLD_H = BAND_W * (FOLD_PX.h / FOLD_PX.w);
-/** D-ring: batang atas lurus (dililit pita) di ujung lipatan, lengkung bawah tempat mata swivel mengait */
-const DRING = { top: -FOLD_H, half: 0.235, depth: 0.26, t: 0.022 };
-const WRAP_R = 0.038;
-const EYE = { y: DRING.top - DRING.depth - 0.035, r: 0.045, t: 0.016 };
-const SWIVEL_TOP = EYE.y - EYE.r + 0.004;
-const CLASP = { top: SWIVEL_TOP - 0.095, s: 1.12 };
-/** tengah dinding bawah kait (lihat useClaspGeometry: dalam -0.394, luar -0.43) */
-const CLIP_LEN = -CLASP.top + 0.412 * CLASP.s;
+const PIVOT: [number, number, number] = [PIVOT_X, SLOT_Y, 0];
+const DRING = { top: -FOLD_H, half: 0.244, depth: RING_DEPTH, t: 0.028 };
+const WRAP_R = 0.042;
+const EYE = { y: SWIVEL_TOP + 0.042, r: 0.054, t: 0.022 };
 const SEG = 0.8;
-const REACH = (SEG * 3 + CLIP_LEN) * 0.985;
-const REST_Y = -0.78;
+const REACH = SEG * 3 + CLIP_LEN;
+const STEP = 1 / 120;
+const DRAG_SPEED = 4.5;
+const RELEASE_SPEED = 1.65;
 const ANCHOR = new THREE.Vector3(PIVOT[0], REST_Y + SLOT_Y + CLIP_LEN + SEG * 3, 0);
 /** putaran Y diam (quaternion y): kartu sedikit menyerong, tebal holder terlihat */
 const Y_BIAS = -0.07;
@@ -82,7 +73,7 @@ export default function LanyardScene(props: SceneProps) {
     return (
         <div ref={wrap} className="absolute inset-0 select-none" style={{ touchAction: "pan-y pinch-zoom" }}>
             <Canvas
-                dpr={[1, props.compact ? 1.25 : 1.5]}
+                dpr={props.compact ? 1.25 : 1.5}
                 gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }}
                 camera={{ fov: FOV, position: [0, 0, 14], near: 0.5, far: 60 }}
                 style={{ touchAction: "pan-y pinch-zoom" }}
@@ -110,7 +101,7 @@ function Stage(props: SceneProps & { wrap: RefObject<HTMLDivElement | null> }) {
         const aspect = size.width / Math.max(1, size.height);
         const hv = viewHeight(aspect, props.compact);
         const cam = camera as THREE.PerspectiveCamera;
-        const cx = -shiftX(props.compact);
+        const cx = -shiftX(props.compact, aspect);
         cam.position.set(cx, 0, hv / 2 / Math.tan(THREE.MathUtils.degToRad(FOV / 2)));
         cam.lookAt(cx, 0, 0);
         cam.updateProjectionMatrix();
@@ -158,7 +149,7 @@ function Stage(props: SceneProps & { wrap: RefObject<HTMLDivElement | null> }) {
             <ambientLight intensity={0.2} />
             <directionalLight position={[3, 5, 7]} intensity={0.5} />
             <directionalLight position={[-5, 1, 4]} intensity={0.1} color="#bfe3e6" />
-            <Physics gravity={[0, -40, 0]} timeStep={1 / 120} interpolate={false} numSolverIterations={8} paused={!props.active || props.calm}>
+            <Physics gravity={[0, -25, 0]} timeStep={STEP} interpolate={false} numSolverIterations={8} paused={!props.active || props.calm}>
                 <Lanyard {...props} view={view} />
             </Physics>
         </>
@@ -256,8 +247,6 @@ type Drag = {
     started: boolean;
     offset: THREE.Vector3;
     ndc: THREE.Vector2;
-    prev: THREE.Vector3 | null;
-    vel: THREE.Vector3;
 };
 
 function Lanyard({ art, side, calm, onFlip, onInteract, paper, view, wrap }: SceneProps & { view: RefObject<View>; wrap: RefObject<HTMLDivElement | null> }) {
@@ -269,7 +258,6 @@ function Lanyard({ art, side, calm, onFlip, onInteract, paper, view, wrap }: Sce
     const clip = useRef<RapierRigidBody>(null!);
     const card = useRef<RapierRigidBody>(null!);
     const flip = useRef<THREE.Group>(null!);
-    const band = useRef<THREE.Mesh>(null!);
     const foilMat = useRef<THREE.MeshStandardMaterial>(null!);
     const shadowMat = useRef<THREE.MeshBasicMaterial>(null!);
     const frontMat = useRef<THREE.MeshBasicMaterial>(null!);
@@ -305,9 +293,8 @@ function Lanyard({ art, side, calm, onFlip, onInteract, paper, view, wrap }: Sce
     // kerja per frame tanpa alokasi
     const tmp = useMemo(
         () => ({
-            curve: new THREE.CatmullRomCurve3([new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()], false, "centripetal"),
-            lerp: [new THREE.Vector3(), new THREE.Vector3()],
-            lerpInit: false,
+            curve: new THREE.CubicBezierCurve3(),
+            clipRotation: new THREE.Quaternion(),
             v: new THREE.Vector3(),
             w: new THREE.Vector3(),
             q: new THREE.Quaternion(),
@@ -348,7 +335,7 @@ function Lanyard({ art, side, calm, onFlip, onInteract, paper, view, wrap }: Sce
     useEffect(() => {
         if (!shadowMat.current) return;
         shadowMat.current.color.set(paper ? "#4a3d1e" : "#000000");
-        shadowMat.current.opacity = paper ? 0.32 : 0.6;
+        shadowMat.current.opacity = paper ? 0.34 : 0.94;
         invalidate();
     }, [paper, invalidate]);
 
@@ -372,10 +359,10 @@ function Lanyard({ art, side, calm, onFlip, onInteract, paper, view, wrap }: Sce
             if (gl.domElement.hasPointerCapture(d.id)) gl.domElement.releasePointerCapture(d.id);
         } catch {}
         if (d.started) {
+            const v = card.current.linvel();
             setKinematic(false);
-            // lepas dengan momentum terbatas
-            const v = d.vel.clampLength(0, 9);
-            card.current?.setLinvel({ x: v.x, y: v.y, z: 0 }, true);
+            tmp.v.set(v.x, v.y, 0).multiplyScalar(0.45).clampLength(0, RELEASE_SPEED);
+            card.current.setLinvel(tmp.v, true);
         } else if (asTap) {
             cb.current.onInteract();
             cb.current.onFlip();
@@ -431,6 +418,7 @@ function Lanyard({ art, side, calm, onFlip, onInteract, paper, view, wrap }: Sce
         window.addEventListener("pointerdown", down, true);
         el.addEventListener("lostpointercapture", cancel);
         window.addEventListener("blur", blur);
+        window.addEventListener("resize", blur);
         return () => {
             window.removeEventListener("pointermove", move);
             window.removeEventListener("pointerup", up);
@@ -438,6 +426,7 @@ function Lanyard({ art, side, calm, onFlip, onInteract, paper, view, wrap }: Sce
             window.removeEventListener("pointerdown", down, true);
             el.removeEventListener("lostpointercapture", cancel);
             window.removeEventListener("blur", blur);
+            window.removeEventListener("resize", blur);
             if (drag.current?.started) setKinematic(false);
             drag.current = null;
         };
@@ -446,7 +435,7 @@ function Lanyard({ art, side, calm, onFlip, onInteract, paper, view, wrap }: Sce
 
     const onDown = (e: ThreeEvent<PointerEvent>) => {
         const ne = e.nativeEvent;
-        if (ne.button > 0 || drag.current) return;
+        if (!ne.isPrimary || ne.button > 0 || drag.current) return;
         e.stopPropagation();
         const c = card.current;
         if (!c) return;
@@ -459,12 +448,42 @@ function Lanyard({ art, side, calm, onFlip, onInteract, paper, view, wrap }: Sce
             started: false,
             offset: new THREE.Vector3(e.point.x - t.x, e.point.y - t.y, 0),
             ndc: new THREE.Vector2(),
-            prev: null,
-            vel: new THREE.Vector3(),
         };
         toNdc(ne.clientX, ne.clientY, drag.current.ndc);
         wake();
     };
+
+    // Rapier menghitung kecepatan kinematik per langkah simulasi. Batasi perpindahan
+    // di sini supaya loncatan pointer atau frame lambat tidak menyentak sambungan.
+    useBeforePhysicsStep(() => {
+        const d = drag.current;
+        const c = card.current;
+        if (!c || !d?.started) return;
+        tmp.ray.setFromCamera(d.ndc, camera);
+        if (!tmp.ray.ray.intersectPlane(tmp.plane, tmp.v)) return;
+        tmp.v.sub(d.offset);
+        const { wv, cx } = view.current;
+        const mx = Math.max(0, wv / 2 - 1.16);
+
+        // Pertahankan sedikit kelonggaran. Jika kartu diangkat terlalu tinggi,
+        // tali yang kendur dapat melipat pengait ke belakang.
+        const r = c.rotation();
+        tmp.q.set(r.x, r.y, r.z, r.w);
+        tmp.w.set(...PIVOT).applyQuaternion(tmp.q);
+        tmp.p.copy(tmp.v).add(tmp.w).sub(ANCHOR);
+        const reach = THREE.MathUtils.clamp(tmp.p.length(), REACH - 0.055, REACH);
+        // Ikuti x genggaman, lalu hitung y pada busur. Menarik lurus ke atas
+        // tidak menggeser kartu ke samping atau melewati batas kanvas.
+        const x = THREE.MathUtils.clamp(tmp.v.x, cx - mx, cx + mx);
+        const dx = THREE.MathUtils.clamp(x + tmp.w.x - ANCHOR.x, -1.2, 1.2);
+        tmp.v.set(dx, -Math.sqrt(reach * reach - dx * dx), 0).add(ANCHOR).sub(tmp.w);
+        const pos = c.translation();
+        tmp.p.set(pos.x, pos.y, 0);
+        tmp.v.sub(tmp.p).multiplyScalar(1 - Math.exp(-22 * STEP)).clampLength(0, DRAG_SPEED * STEP);
+        tmp.v.add(tmp.p);
+        tmp.v.z = 0;
+        c.setNextKinematicTranslation(tmp.v);
+    });
 
     useFrame((_, delta) => {
         const c = card.current;
@@ -472,59 +491,24 @@ function Lanyard({ art, side, calm, onFlip, onInteract, paper, view, wrap }: Sce
         const dt = Math.min(delta, 1 / 20);
         const d = drag.current;
 
-        if (d?.started) {
-            tmp.ray.setFromCamera(d.ndc, camera);
-            if (tmp.ray.ray.intersectPlane(tmp.plane, tmp.v)) {
-                tmp.v.sub(d.offset);
-                // batas area visual
-                const { hv, wv, cx } = view.current;
-                const mx = Math.max(0, wv / 2 - 1.06);
-                tmp.v.x = THREE.MathUtils.clamp(tmp.v.x, cx - mx, cx + mx);
-                tmp.v.y = THREE.MathUtils.clamp(tmp.v.y, -hv / 2 + 1.2, hv / 2 - 0.6);
-                tmp.v.z = 0;
-                // batas jangkauan tali: titik sambung tidak boleh lebih jauh dari panjang tali
-                const r = c.rotation();
-                tmp.q.set(r.x, r.y, r.z, r.w);
-                tmp.w.set(PIVOT[0], PIVOT[1], 0).applyQuaternion(tmp.q);
-                tmp.p.copy(tmp.v).add(tmp.w).sub(ANCHOR);
-                if (tmp.p.length() > REACH) {
-                    tmp.p.setLength(REACH).add(ANCHOR).sub(tmp.w);
-                    tmp.v.copy(tmp.p);
-                }
-                if (d.prev) {
-                    tmp.p.copy(tmp.v).sub(d.prev).divideScalar(Math.max(dt, 1 / 240));
-                    d.vel.lerp(tmp.p, 0.35);
-                    d.prev.copy(tmp.v);
-                } else d.prev = tmp.v.clone();
-                [j1, j2, clip].forEach((b) => b.current?.wakeUp());
-                c.setNextKinematicTranslation({ x: tmp.v.x, y: tmp.v.y, z: 0 });
-            }
-        }
-
-        // segmen tengah dihaluskan (meredam getar saat tali ditarik penuh)
-        const segs = [j1.current, j2.current];
-        if (!tmp.lerpInit) {
-            segs.forEach((s, i) => tmp.lerp[i].copy(s.translation() as THREE.Vector3));
-            tmp.lerpInit = true;
-        }
-        segs.forEach((s, i) => {
-            const tr = s.translation();
-            tmp.p.set(tr.x, tr.y, tr.z);
-            const k = THREE.MathUtils.clamp(tmp.lerp[i].distanceTo(tmp.p), 0.1, 1);
-            tmp.lerp[i].lerp(tmp.p, Math.min(1, dt * (10 + k * 40)));
-        });
-
-        // ujung pita = pangkal pengait
+        // Arah awal kurva dan kedua sudut pita memakai transformasi lipatan
+        // yang sama. Segmen simulasi membentuk kelengkungan di atas jahitan.
         const r = c.rotation();
         tmp.q.set(r.x, r.y, r.z, r.w);
+        const cr = clip.current.rotation();
+        tmp.clipRotation.set(cr.x, cr.y, cr.z, cr.w);
         const ct = clip.current.translation();
-        tmp.w.set(ct.x, ct.y, ct.z);
-        const f = fixed.current.translation();
-        const pts = tmp.curve.points;
-        pts[0].copy(tmp.w);
-        pts[1].copy(tmp.lerp[1]);
-        pts[2].copy(tmp.lerp[0]);
-        pts[3].set(f.x, f.y, f.z);
+        const upper = j1.current.translation();
+        const lower = j2.current.translation();
+        const { v0, v1, v2, v3 } = tmp.curve;
+        v0.set(ct.x, ct.y, ct.z);
+        v1.set(0, SEG, 0).applyQuaternion(tmp.clipRotation).add(v0);
+        v2.set(upper.x, upper.y, 0);
+        tmp.p.set(lower.x, lower.y, 0).sub(v1).clampLength(0, 0.24);
+        v2.addScaledVector(tmp.p, 0.5);
+        v3.copy(ANCHOR);
+        tmp.curve.updateArcLengths();
+        for (let i = 0; i <= BAND_N; i++) tmp.curve.getPointAt(i / BAND_N, tmp.pts[i]);
         updateRibbon(ribbonA, tmp, 1);
         updateRibbon(ribbonB, tmp, -1);
 
@@ -533,14 +517,6 @@ function Lanyard({ art, side, calm, onFlip, onInteract, paper, view, wrap }: Sce
             const av = c.angvel();
             c.setAngvel({ x: av.x * 0.98, y: av.y - (r.y - Y_BIAS) * 0.3, z: av.z }, false);
         }
-        // pengait juga menghadap kamera (tidak berputar ke samping)
-        const k = clip.current;
-        if (!k.isSleeping()) {
-            const kr = k.rotation();
-            const kv = k.angvel();
-            k.setAngvel({ x: kv.x * 0.9, y: kv.y - kr.y * 0.5, z: kv.z }, false);
-        }
-
         // flip relatif terhadap body
         const g = flip.current;
         let flipping = false;
@@ -574,7 +550,7 @@ function Lanyard({ art, side, calm, onFlip, onInteract, paper, view, wrap }: Sce
     });
 
     const jointBody = { type: "dynamic" as const, canSleep: true, colliders: false as const, angularDamping: 4, linearDamping: 4, enabledTranslations: [true, true, false] as [boolean, boolean, boolean] };
-    const swingFrom = calm ? 0 : 0.55;
+    const swingFrom = calm ? 0 : 0.14;
 
     return (
         <>
@@ -592,12 +568,13 @@ function Lanyard({ art, side, calm, onFlip, onInteract, paper, view, wrap }: Sce
                     type="dynamic"
                     canSleep
                     colliders={false}
-                    angularDamping={6}
-                    linearDamping={3}
+                    angularDamping={9}
+                    linearDamping={5}
+                    enabledRotations={[false, false, true]}
                     enabledTranslations={[true, true, false]}
                     position={[ANCHOR.x + swingFrom * 0.85, ANCHOR.y - SEG * 3, 0]}
                 >
-                    <BallCollider args={[0.12]} position={[0, -CLIP_LEN * 0.6, 0]} density={8} collisionGroups={NO_COLLIDE} />
+                    <CuboidCollider args={[0.1, CLIP_LEN / 2, 0.07]} position={[0, -CLIP_LEN / 2, 0]} mass={0.06} collisionGroups={NO_COLLIDE} />
                     <Hardware fold={fold} />
                 </RigidBody>
                 <RigidBody
@@ -605,19 +582,20 @@ function Lanyard({ art, side, calm, onFlip, onInteract, paper, view, wrap }: Sce
                     type="dynamic"
                     canSleep
                     colliders={false}
-                    angularDamping={2.6}
-                    linearDamping={1.4}
+                    angularDamping={4.6}
+                    linearDamping={3.4}
                     enabledTranslations={[true, true, false]}
                     position={[ANCHOR.x + swingFrom, REST_Y, 0]}
                 >
                     <CuboidCollider args={[HOLDER.w / 2, HOLDER.h / 2, 0.01]} collisionGroups={NO_COLLIDE} />
                     {/* bayangan lembut di belakang (tidak ikut flip) */}
-                    <mesh position={[0.14, -0.2, -0.45]} renderOrder={-1}>
-                        <planeGeometry args={[HOLDER.w * 1.35, HOLDER.h * 1.25]} />
+                    <mesh position={[-0.05, -0.1, -0.55]} renderOrder={-1}>
+                        <planeGeometry args={[HOLDER.w * 1.53, HOLDER.h * 1.36]} />
                         <meshBasicMaterial ref={shadowMat} map={shadow} transparent opacity={0.6} depthWrite={false} color="#000" />
                     </mesh>
                     <group
                         ref={flip}
+                        scale={[HOLDER_SCALE_X, 1, 1]}
                         onPointerDown={onDown}
                         onPointerOver={() => {
                             if (wrap.current && !drag.current) wrap.current.style.cursor = calm ? "pointer" : "grab";
@@ -641,12 +619,12 @@ function Lanyard({ art, side, calm, onFlip, onInteract, paper, view, wrap }: Sce
                         </group>
                         {/* holder PVC: muka nyaris bening, tepi & bevel memantulkan studio (kesan plastik tebal) */}
                         <mesh geometry={holderGeo} renderOrder={2}>
-                            <meshBasicMaterial attach="material-0" color="#eef8f8" transparent opacity={0.035} depthWrite={false} toneMapped={false} />
+                            <meshBasicMaterial attach="material-0" color="#eef8f8" transparent opacity={0.012} depthWrite={false} toneMapped={false} />
                             <meshPhysicalMaterial
                                 attach="material-1"
-                                color="#a9bcbe"
+                                color="#87918e"
                                 transparent
-                                opacity={0.62}
+                                opacity={0.76}
                                 roughness={0.06}
                                 metalness={0}
                                 clearcoat={1}
@@ -682,7 +660,7 @@ function Lanyard({ art, side, calm, onFlip, onInteract, paper, view, wrap }: Sce
             <mesh geometry={ribbonB} frustumCulled={false}>
                 <meshBasicMaterial map={strap} side={THREE.DoubleSide} vertexColors toneMapped={false} />
             </mesh>
-            <mesh ref={band} geometry={ribbonA} frustumCulled={false}>
+            <mesh geometry={ribbonA} frustumCulled={false}>
                 <meshBasicMaterial map={strap} side={THREE.DoubleSide} vertexColors toneMapped={false} />
             </mesh>
         </>
@@ -695,7 +673,7 @@ function Foil({ foil, matRef, z }: { foil: THREE.Texture; matRef?: RefObject<THR
     return (
         <mesh position={[x, y, z]}>
             <planeGeometry args={[(FOIL_PX.w / CARD_PX.w) * CARD.w * 0.96, (FOIL_PX.h / CARD_PX.h) * CARD.h * 0.94]} />
-            <meshStandardMaterial ref={matRef} map={foil} metalness={0.55} roughness={0.25} envMapIntensity={1.1} />
+            <meshStandardMaterial ref={matRef} map={foil} metalness={0.25} roughness={0.42} envMapIntensity={1.15} />
         </mesh>
     );
 }
@@ -764,7 +742,7 @@ function useSwivelGeometry() {
             [0.02, -0.095],
             [0, -0.095],
         ].map(([x, y]) => new THREE.Vector2(x, y));
-        return new THREE.LatheGeometry(pts, 28);
+        return new THREE.LatheGeometry(pts.reverse(), 32);
     }, []);
     useEffect(() => () => g.dispose(), [g]);
     return g;
@@ -780,7 +758,7 @@ function Hardware({ fold }: { fold: THREE.Texture }) {
     const dring = useDRingGeometry();
     const mats = useMemo(
         () => ({
-            chrome: new THREE.MeshStandardMaterial({ color: "#f1f4f5", metalness: 1, roughness: 0.2, envMapIntensity: 1.35 }),
+            chrome: new THREE.MeshStandardMaterial({ color: "#e6dcd2", metalness: 0.96, roughness: 0.2, envMapIntensity: 1.15 }),
             satin: new THREE.MeshStandardMaterial({ color: "#d9dee0", metalness: 1, roughness: 0.32, envMapIntensity: 1.1 }),
             dark: new THREE.MeshStandardMaterial({ color: "#6d7678", metalness: 1, roughness: 0.4 }),
             wrap: new THREE.MeshBasicMaterial({ color: "#b8471b", side: THREE.DoubleSide, toneMapped: false }),
@@ -809,28 +787,36 @@ function Hardware({ fold }: { fold: THREE.Texture }) {
             <mesh position={[0, EYE.y, 0]} rotation={[0, Math.PI / 2 + 0.5, 0]} material={mats.chrome}>
                 <torusGeometry args={[EYE.r, EYE.t, 12, 32]} />
             </mesh>
-            <mesh position={[0, SWIVEL_TOP, 0]} material={mats.satin} geometry={swivel} />
+            <mesh position={[0, SWIVEL_TOP, 0]} scale={[2.1, 0.12 / 0.095, 2.1]} material={mats.satin} geometry={swivel} />
             {/* lobster clasp: badan, celah gerbang, dan tuas pemicu */}
-            <group position={[0, CLASP.top, 0]} scale={CLASP.s} rotation={[0, 0.16, 0]}>
+            <group position={[0, CLASP.top, 0]} scale={[CLASP.s * 1.16, CLASP.s, CLASP.s]} rotation={[0, -0.53, 0]}>
+                <mesh position={[0, -0.089, 0.028]} material={mats.dark}>
+                    <sphereGeometry args={[0.025, 16, 10]} />
+                </mesh>
+                <mesh position={[0, -0.089, 0.045]} material={mats.chrome}>
+                    <sphereGeometry args={[0.014, 16, 10]} />
+                </mesh>
                 <mesh geometry={clasp} material={mats.chrome} />
+                <mesh position={[0.069, -0.243, 0.018]} rotation={[0, 0, 0.18]} material={mats.satin}>
+                    <cylinderGeometry args={[0.022, 0.018, 0.158, 16]} />
+                </mesh>
                 <mesh position={[0.05, -0.12, 0]} rotation={[0, 0, 0.9]} material={mats.dark}>
                     <boxGeometry args={[0.07, 0.005, 0.058]} />
                 </mesh>
-                <mesh position={[0.088, -0.155, 0]} rotation={[0, 0, -0.38]} material={mats.satin}>
-                    <boxGeometry args={[0.026, 0.085, 0.034]} />
+                <mesh position={[0.101, -0.154, 0]} rotation={[0, 0, -0.2]} material={mats.satin}>
+                    <boxGeometry args={[0.087, 0.04, 0.054]} />
                 </mesh>
-                {[-0.135, -0.155, -0.175].map((y) => (
-                    <mesh key={y} position={[0.101 + (y + 0.155) * 0.4, y, 0]} rotation={[0, 0, -0.38]} material={mats.dark}>
-                        <boxGeometry args={[0.01, 0.004, 0.036]} />
-                    </mesh>
-                ))}
+                <mesh position={[0.145, -0.163, 0]} material={mats.satin}>
+                    <sphereGeometry args={[0.02, 12, 8]} />
+                </mesh>
             </group>
         </group>
     );
 }
 
 type Tmp = {
-    curve: THREE.CatmullRomCurve3;
+    curve: THREE.CubicBezierCurve3;
+    clipRotation: THREE.Quaternion;
     pts: THREE.Vector3[];
     t: THREE.Vector3;
     s: THREE.Vector3;
@@ -856,21 +842,20 @@ function updateRibbon(geo: THREE.BufferGeometry, tmp: Tmp, side: 1 | -1) {
     const uv = geo.attributes.uv as THREE.BufferAttribute;
     const col = geo.attributes.color as THREE.BufferAttribute;
     const len = tmp.curve.getLength();
-    tmp.curve.getSpacedPoints(BAND_N).forEach((p, i) => tmp.pts[i].copy(p));
     const half = BAND_W / 2;
     for (let i = 0; i <= BAND_N; i++) {
         const u = i / BAND_N;
         const sArc = u * len;
-        tmp.curve.getTangentAt(u, tmp.t);
+        if (i === 0) tmp.t.set(0, 1, 0).applyQuaternion(tmp.clipRotation);
+        else tmp.t.subVectors(tmp.pts[Math.min(i + 1, BAND_N)], tmp.pts[i - 1]).normalize();
         tmp.s.crossVectors(tmp.t, tmp.z).normalize();
-        // V: dari sambungan jahit kedua utas lurus menuju leher (tali yang digantung tegang tidak melengkung balik);
-        // hanya pangkalnya yang dibulatkan sedikit supaya tidak patah tajam
-        const r0 = 0.06;
-        const spread = side * 0.34 * (sArc < r0 ? (sArc * sArc) / (2 * r0) : sArc - r0 / 2);
+        // Tepat di jahitan, kedua sisi menempel pada bidang depan/belakang lipatan.
+        // Puntiran dan pemisahan bertambah halus setelah melewati tepi jahitan.
+        const open = smooth(0, 0.34, sArc);
+        const spread = ((side > 0 ? 0.19 : -0.33) * sArc + 0.037 * Math.sin(sArc * 4.6)) * open;
         tmp.p.copy(tmp.pts[i]).addScaledVector(tmp.s, spread);
-        tmp.p.z += side * 0.014;
-        // puntiran kecil & searah per utas (pita rebah mengikuti bahu), tanpa membalik arah
-        const twist = side * 0.22 * smooth(0, 0.5, u);
+        const twist = side * (0.22 + 0.27 * Math.sin(sArc * 5.4)) * open;
+        tmp.p.z += side * (WRAP_R + half * Math.abs(Math.sin(twist)));
         tmp.n.crossVectors(tmp.t, tmp.s);
         tmp.s.multiplyScalar(Math.cos(twist)).addScaledVector(tmp.n, Math.sin(twist));
         tmp.n.crossVectors(tmp.s, tmp.t).normalize();
@@ -883,12 +868,12 @@ function updateRibbon(geo: THREE.BufferGeometry, tmp: Tmp, side: 1 | -1) {
         // satin: lambert dari softbox kiri-atas + kilau sempit; utas belakang dalam bayangan utas depan
         const diff = Math.max(0, tmp.n.dot(LIGHT));
         const spec = Math.pow(Math.max(0, tmp.n.dot(HALF)), 22) * 0.32;
-        const shade = (side < 0 ? 0.78 : 0.96) * (0.5 + 0.56 * diff) + spec;
+        const shade = (side < 0 ? 0.48 + 0.34 * smooth(0.24, 0.75, sArc) : 1) * (0.5 + 0.56 * diff) + spec;
         col.setXYZ(i * 2, shade, shade, shade);
         col.setXYZ(i * 2 + 1, shade * 0.9, shade * 0.88, shade * 0.88);
-        const v = sArc / (BAND_W * 4) + (side < 0 ? 0.45 : 0.1);
-        uv.setXY(i * 2, 1, v);
-        uv.setXY(i * 2 + 1, 0, v);
+        const v = (sArc / (BAND_W * 2.9)) * side + (side < 0 ? 1.23 : 0.03);
+        uv.setXY(i * 2, side > 0 ? 1 : 0, v);
+        uv.setXY(i * 2 + 1, side > 0 ? 0 : 1, v);
     }
     pos.needsUpdate = true;
     nor.needsUpdate = true;

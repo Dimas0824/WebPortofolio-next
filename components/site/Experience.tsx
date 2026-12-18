@@ -153,8 +153,8 @@ export default function Experience() {
 
     return (
         <section ref={section} id="pengalaman" aria-labelledby="pengalaman-title" className="relative py-16 md:py-20 lg:py-0">
-            <div className="wrap grid lg:grid-cols-[40fr_60fr] lg:grid-rows-[auto_1fr] lg:gap-x-12 xl:gap-x-16">
-                <h2 id="pengalaman-title" className="display h-section relative z-10 text-ivory lg:col-start-2 lg:row-start-1 lg:pt-[clamp(5rem,13svh,8rem)]">
+            <div className="wrap grid lg:grid-cols-[45fr_55fr] lg:grid-rows-[auto_1fr] lg:gap-x-12 xl:gap-x-16">
+                <h2 id="pengalaman-title" className="display relative z-10 min-w-0 pr-16 text-ivory [container-type:inline-size] lg:col-start-2 lg:row-start-1 lg:pr-0 lg:pt-[clamp(4rem,9svh,7rem)]">
                     <Split text="Pengalaman">
                         <Dot />
                     </Split>
@@ -163,12 +163,12 @@ export default function Experience() {
                 {/* objek: pita masuk dari tepi atas area visual */}
                 <div
                     ref={visual}
-                    className="relative -mx-5 mt-4 h-[clamp(250px,38svh,380px)] overflow-hidden md:-mx-10 lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:-ml-10 lg:-mr-12 lg:mt-0 xl:-mr-16 lg:h-[min(96svh,880px)] lg:min-h-[620px]"
+                    className="relative -mx-5 mt-5 h-[clamp(250px,38svh,380px)] overflow-hidden [container-type:size] md:-mx-10 lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:-ml-10 lg:-mr-12 lg:mt-0 xl:-mr-16 lg:h-[min(98svh,980px)] lg:min-h-[620px]"
                 >
-                    <BadgeCard2D side={side} hv={viewHeight(aspect, compact)} shift={shiftX(compact)} onFlip={() => (flip(), dismissHint())} hidden={!!show3d} />
+                    <BadgeCard2D side={side} hv={viewHeight(aspect, compact)} shift={shiftX(compact, aspect)} onFlip={() => (flip(), dismissHint())} hidden={!!show3d} />
                     {mode === "3d" && art && (
                         <Safe>
-                            <div className={`absolute inset-0 transition-opacity duration-500 ${ready ? "opacity-100" : "opacity-0"}`}>
+                            <div className={`absolute inset-0 [mask-image:linear-gradient(black_96.5%,transparent)] transition-opacity duration-500 ${ready ? "opacity-100" : "opacity-0"}`}>
                                 <LanyardScene
                                     art={art}
                                     side={side}
@@ -187,10 +187,10 @@ export default function Experience() {
                     {hint && (
                         <p
                             aria-hidden
-                            className="pointer-events-none absolute left-[6%] top-[60%] z-10 flex -rotate-[8deg] flex-col items-start font-hand text-[clamp(1.25rem,1.8vw,1.7rem)] leading-none text-orange lg:left-[2%] lg:top-[64%]"
+                            className="pointer-events-none absolute right-[calc(50%+21cqh)] top-[59%] z-10 flex -rotate-[9deg] flex-col items-end whitespace-nowrap font-hand text-[clamp(1rem,5.1cqw,1.5rem)] leading-none text-orange lg:right-[calc(50%+11cqh)] lg:top-[65%] lg:text-[clamp(1.4rem,5.5cqw,2.5rem)]"
                         >
                             {hint === "drag" ? "tarik aku" : hint === "swipe" ? "geser aku" : "ketuk aku"}
-                            <svg viewBox="0 0 70 40" className="ml-8 mt-1 h-8 w-14" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
+                            <svg viewBox="0 0 70 40" className="mt-1 w-[2.4em] rotate-[10deg]" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
                                 <path d="M4 4 C 10 22, 30 32, 62 30" />
                                 <path d="M52 22 L 63 30 L 52 37" />
                             </svg>
@@ -198,35 +198,36 @@ export default function Experience() {
                     )}
                 </div>
 
-                <div className="lg:col-start-2 lg:row-start-2 lg:pb-16">
+                <div className="min-w-0 lg:col-start-2 lg:row-start-2 lg:pb-14">
                     <button
                         type="button"
                         onClick={() => (flip(), dismissHint())}
-                        className="link-u mx-auto mt-2 block text-[0.95rem] text-ivory lg:sr-only lg:focus:not-sr-only"
+                        className="mx-auto flex min-h-11 items-center gap-2 text-[0.95rem] font-bold text-ivory hover:text-orange lg:sr-only lg:focus:not-sr-only"
                     >
+                        <svg aria-hidden viewBox="0 0 24 24" className="size-5 text-orange" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                            <path d="M20 7v5h-5M4 17v-5h5M4.6 8a8 8 0 0 1 15.4 4M19.4 16A8 8 0 0 1 4 12" />
+                        </svg>
                         Balik kartu
                         <span className="sr-only"> (sekarang sisi {side === "magang" ? "magang" : "pendidikan"})</span>
                     </button>
-                    <ol className="mt-6 lg:mt-10">
+                    <ol className="mt-2 lg:mt-[clamp(1.25rem,3.5svh,2.75rem)]">
                         {EXPERIENCE.map((t, i) => {
                             const on = t.side === side;
                             return (
-                                <li key={t.side} data-rv className={`border-b border-hairline pb-7 md:pb-9 ${i ? "pt-6 md:pt-8" : ""}`}>
+                                <li key={t.side} data-rv className={`border-b border-ivory/45 pb-5 lg:pb-[clamp(1.5rem,3.6svh,2.5rem)] ${i ? "pt-3 lg:pt-[clamp(1rem,2.5svh,2rem)]" : ""}`}>
                                     <button
                                         type="button"
                                         aria-pressed={on}
                                         onClick={() => pick(t.side)}
-                                        className="group -ml-1 flex min-h-11 items-center gap-3 rounded-md pl-1 pr-3 text-left"
+                                        className="group flex min-h-11 items-center gap-3 text-left text-[clamp(0.875rem,1.4vw,1.5rem)] font-extrabold uppercase tracking-[0.14em] text-orange"
                                     >
-                                        <span aria-hidden className={`h-5 w-1.5 rounded-[2px] transition-colors duration-300 ${on ? "bg-orange" : "bg-ivory/25 group-hover:bg-orange/60"}`} />
-                                        <span className={`text-[0.82rem] font-extrabold uppercase tracking-[0.2em] transition-colors ${on ? "text-orange" : "text-muted group-hover:text-orange"}`}>
-                                            {t.kicker}
-                                        </span>
+                                        <span aria-hidden className={`h-[1em] w-1.5 border border-current transition-colors ${on ? "bg-orange" : "group-hover:bg-orange/50"}`} />
+                                        {t.kicker}
                                         <span className="sr-only">: tampilkan di kartu ID</span>
                                     </button>
-                                    <h3 className="mt-1 text-[clamp(1.7rem,3vw,3rem)] font-extrabold leading-[1.05] tracking-tight text-ivory">{t.title}</h3>
-                                    <p className="mt-1.5 text-[clamp(1rem,1.3vw,1.25rem)] font-bold text-ivory/90">{t.sub}</p>
-                                    <p className="mt-3 max-w-[34rem] text-[clamp(1rem,1.15vw,1.12rem)] leading-relaxed text-ivory/80">{t.text}</p>
+                                    <h3 className="font-display text-[clamp(1.65rem,3.8vw,4rem)] font-black leading-[1.04] tracking-tight text-ivory">{t.title}</h3>
+                                    <p className="mt-1 text-[clamp(1rem,1.7vw,1.8rem)] font-extrabold leading-snug text-ivory">{t.sub}</p>
+                                    <p className="mt-2 max-w-[50ch] text-[clamp(1rem,1.48vw,1.55rem)] leading-[1.45] text-ivory/90 lg:mt-3">{t.text}</p>
                                 </li>
                             );
                         })}

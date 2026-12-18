@@ -225,6 +225,31 @@ html[data-theme="paper"] .site-bg::after {
     font-size: clamp(1.9rem, 10.6vw, 2.6rem);
   }
 }
+/* Tinggi judul mengikuti lebar kolom yang tersisa di samping tag navigasi. */
+#pengalaman-title [data-split] {
+  display: block;
+  width: fit-content;
+  font-size: min(15.8cqw, 5rem);
+  transform-origin: left top;
+  transform: scaleY(1.32);
+  margin-bottom: 0.28em;
+}
+#pengalaman-title .rounded-full {
+  transform: scaleY(0.76);
+  transform-origin: bottom;
+}
+@media (min-width: 1024px) {
+  #pengalaman-title [data-split] {
+    font-size: 15.8cqw;
+    transform: scaleY(1.65);
+    margin-bottom: 0.57em;
+  }
+  #pengalaman-title .rounded-full {
+    transform: scaleX(1.65);
+    margin-left: 0.1em;
+  }
+}
+
 /* huruf hasil split GSAP */
 .split-char {
   display: inline-block;
